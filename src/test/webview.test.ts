@@ -15,12 +15,14 @@ test('Webview has a strict CSP with a matching script nonce', () => {
 });
 
 test('Webview references no external resources', () => {
-  assert.doesNotMatch(html, /https?:\/\/|\bfetch\(|XMLHttpRequest|WebSocket|@import|\bsrc=/);
+  // The SVG namespace is an identifier that `createElementNS` requires, not a request.
+  const body = html.replace("'http://www.w3.org/2000/svg'", "''");
+  assert.doesNotMatch(body, /https?:\/\/|\bfetch\(|XMLHttpRequest|WebSocket|@import|\bsrc=/);
 });
 
 test('Webview renders the parse button and placeholder sections', () => {
   assert.match(html, />parse code<\/button>/);
-  for (const id of ['ladder', 'tasks', 'primitives']) {
+  for (const id of ['ladder', 'tasks', 'primitives', 'rings', 'mutexes']) {
     assert.ok(html.includes(`<section id="${id}" hidden>`));
   }
   assert.ok(html.includes('<section id="diagnostics">'));
@@ -34,6 +36,8 @@ test('Webview has one toggle per component, off by default, and no target line',
       ['ladder', 'Task Priority Ladder'],
       ['tasks', 'Task Table'],
       ['primitives', 'Kernel Primitives Table'],
+      ['rings', 'Queue Rings'],
+      ['mutexes', 'Mutex Tracker'],
     ],
   );
   assert.doesNotMatch(html, /id="target"/);

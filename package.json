@@ -26,8 +26,8 @@
     "keybindings": [
       {
         "command": "rtos-sim.open",
-        "key": "ctrl+j",
-        "mac": "cmd+j",
+        "key": "ctrl+alt+shift+r",
+        "mac": "cmd+alt+shift+r",
         "when": "editorTextFocus"
       }
     ]

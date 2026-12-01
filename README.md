@@ -1,8 +1,10 @@
 # FreeRTOS Static Inspector (`rtos-sim`)
 
-Offline static inspector for FreeRTOS C code. Run **rtos-sim: Open FreeRTOS Inspector** from the Command Palette.
+Offline static inspector for FreeRTOS C code. Run **rtos-sim: Open FreeRTOS Inspector** from the Command Palette, or press `Ctrl+Alt+Shift+R` (`Cmd+Alt+Shift+R` on macOS) in an editor.
 
-`parse code` lists every `xTaskCreate` and `xTaskCreateStatic` call in the target `.c` file. A priority ladder ranks the same tasks from highest to lowest priority. A second table lists queues, semaphores, mutexes and software timers, and flags the ones never referenced. Click a row or ladder item to jump to its line. The ladder and tables start hidden; the buttons at the top show and hide them. ISR analysis is not implemented yet.
+Queue lengths and item sizes are resolved from `#define`s and type declarations in the `.c` file and the headers it includes with `#include "..."`, looked up beside the file or elsewhere in the workspace. Conflicting definitions and macros set only by the build system stay unresolved.
+
+`parse code` lists every `xTaskCreate` and `xTaskCreateStatic` call in the target `.c` file. A priority ladder ranks the same tasks from highest to lowest priority. A second table lists queues, semaphores, mutexes and software timers, and flags the ones never referenced. Click a row or ladder item to jump to its line. Queue rings draw each queue with one slice per slot, with a larger ring for a larger item; item sizes are estimates that assume a 32-bit target. The ladder, tables and rings start hidden; the buttons at the top show and hide them. ISR analysis is not implemented yet.
 
 ## Limits
 

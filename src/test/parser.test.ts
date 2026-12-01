@@ -14,5 +14,7 @@ test('parseSource returns nothing for empty input', () => {
     tasks: [],
     ladder: { resolved: [], unresolved: [] },
     primitives: [],
+    queueRings: [],
+    mutexCalls: [],
   });
 });

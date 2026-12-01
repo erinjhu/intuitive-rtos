@@ -2,6 +2,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { revealLine } from './editorNavigation';
+import { readLocalHeaders } from './headers';
 import type { HostToWebview, WebviewToHost } from './messages';
 import { parseSource } from './parser';
 import { TargetTracker } from './targetTracker';
@@ -50,7 +51,7 @@ function handleMessage(message: WebviewToHost, tracker: TargetTracker): void {
       postTarget(tracker);
       break;
     case 'parseCode':
-      parseTarget(tracker);
+      void parseTarget(tracker);
       break;
     case 'jumpToLine':
       if (tracker.document) {
@@ -60,16 +61,21 @@ function handleMessage(message: WebviewToHost, tracker: TargetTracker): void {
   }
 }
 
-function parseTarget(tracker: TargetTracker): void {
+async function parseTarget(tracker: TargetTracker): Promise<void> {
   const document = tracker.document;
   if (!document) {
     post({ command: 'parseError', message: 'Open a .c file, then click "parse code".' });
     return;
   }
+  const headers = await readLocalHeaders(document);
+  // The target may have changed while headers were being read.
+  if (tracker.document !== document) {
+    return;
+  }
   post({
     command: 'parseResult',
     fileName: path.basename(document.fileName),
-    result: parseSource(document.getText()),
+    result: parseSource(document.getText(), headers),
   });
 }
 

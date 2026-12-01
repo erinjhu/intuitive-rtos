@@ -1,5 +1,8 @@
-/** Reveals a source line in the editor group that already shows the document. */
+/** Reveals and highlights a source line in the editor group that already shows the document. */
 import * as vscode from 'vscode';
+
+/** Disposing removes the current line highlight. */
+let highlight: vscode.Disposable | undefined;
 
 export async function revealLine(document: vscode.TextDocument, line: number): Promise<void> {
   if (!Number.isInteger(line) || line < 1) {
@@ -12,6 +15,34 @@ export async function revealLine(document: vscode.TextDocument, line: number): P
     selection: range,
   });
   editor.revealRange(range, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+  highlightLine(editor, range);
+}
+
+/** Marks one line until the next jump, or until the user clicks or types in that editor. */
+function highlightLine(editor: vscode.TextEditor, range: vscode.Range): void {
+  highlight?.dispose();
+  const decoration = vscode.window.createTextEditorDecorationType({
+    isWholeLine: true,
+    backgroundColor: new vscode.ThemeColor('editor.findMatchHighlightBackground'),
+    borderColor: new vscode.ThemeColor('focusBorder'),
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    overviewRulerColor: new vscode.ThemeColor('focusBorder'),
+    overviewRulerLane: vscode.OverviewRulerLane.Full,
+  });
+  editor.setDecorations(decoration, [range]);
+
+  const listener = vscode.window.onDidChangeTextEditorSelection((event) => {
+    // The jump's own selection change is neither keyboard nor mouse.
+    const byUser =
+      event.kind === vscode.TextEditorSelectionChangeKind.Keyboard ||
+      event.kind === vscode.TextEditorSelectionChangeKind.Mouse;
+    if (byUser && event.textEditor.document === editor.document) {
+      highlight?.dispose();
+      highlight = undefined;
+    }
+  });
+  highlight = vscode.Disposable.from(decoration, listener);
 }
 
 function columnFor(document: vscode.TextDocument): vscode.ViewColumn {

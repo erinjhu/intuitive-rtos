@@ -208,3 +208,49 @@ button.toggle[aria-pressed='true']::before {
 button.toggle[aria-pressed='true']:hover {
   background: var(--vscode-button-hoverBackground);
 }
+
+.ring-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button.ring-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 190px;
+  padding: 8px;
+  border-color: var(--vscode-panel-border);
+  border-radius: 4px;
+  color: var(--vscode-foreground);
+  background: var(--vscode-editorWidget-background);
+  overflow-wrap: anywhere;
+}
+
+button.ring-card:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.ring path {
+  fill: var(--vscode-charts-blue);
+}
+
+/* The stroke in the card colour separates the slots. */
+.ring path.slice {
+  stroke: var(--vscode-editorWidget-background);
+  stroke-width: 1.5;
+}
+
+/* Assumed values: faded fill for the slot count, dashed outline for count or size. */
+.ring.assumed-length path {
+  fill-opacity: 0.45;
+}
+
+.ring.assumed-length path,
+.ring.assumed-size path {
+  stroke: var(--vscode-foreground);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}

@@ -2,8 +2,11 @@
 import { randomBytes } from 'node:crypto';
 import domScript from './dom.client.js';
 import script from './main.client.js';
+import mutexStyles from './mutexTracker.css';
+import mutexScript from './mutexTracker.client.js';
 import primitivesScript from './primitivesTable.client.js';
 import ladderScript from './priorityLadder.client.js';
+import ringsScript from './queueRings.client.js';
 import styles from './styles.css';
 import taskTableScript from './taskTable.client.js';
 
@@ -24,7 +27,14 @@ const SECTIONS: Section[] = [
     hint: 'xQueueCreate*, xSemaphoreCreate*, xTimerCreate*',
     toggle: 'Kernel Primitives Table',
   },
-  { id: 'diagnostics', title: 'ISR / Rule Diagnostics', hint: 'ISR handlers and blocking calls' },
+  { id: 'rings', title: 'Queue Rings', hint: 'xQueueCreate*', toggle: 'Queue Rings' },
+  {
+    id: 'mutexes',
+    title: 'Mutex Tracker',
+    hint: 'xSemaphoreTake*, xSemaphoreGive*',
+    toggle: 'Mutex Tracker',
+  },
+  { id: 'diagnostics',title: 'ISR / Rule Diagnostics', hint: 'ISR handlers and blocking calls' },
 ];
 
 function renderToggle(section: Section): string {
@@ -50,7 +60,8 @@ export function getWebviewHtml(cspSource: string): string {
   const nonce = randomBytes(16).toString('base64');
   const csp = `default-src 'none'; style-src ${cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';`;
   // Order matters: helpers and renderers are defined before the entry script runs.
-  const scripts = [domScript, ladderScript, taskTableScript, primitivesScript, script].join('');
+  const renderers = [ladderScript, taskTableScript, primitivesScript, ringsScript, mutexScript];
+  const scripts = [domScript, ...renderers, script].join('');
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -59,7 +70,7 @@ export function getWebviewHtml(cspSource: string): string {
   <meta http-equiv="Content-Security-Policy" content="${csp}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FreeRTOS Inspector</title>
-  <style>${styles}</style>
+  <style>${styles}${mutexStyles}</style>
 </head>
 <body>
   <header>

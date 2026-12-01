@@ -6,9 +6,12 @@
   const taskContent = document.getElementById('tasks-content');
   const ladderContent = document.getElementById('ladder-content');
   const primitiveContent = document.getElementById('primitives-content');
-  const toggles = Array.from(document.querySelectorAll('button.toggle'));
+  const ringContent = document.getElementById('rings-content');
+  const mutexContent = document.getElementById('mutexes-content');
+  const toggles =Array.from(document.querySelectorAll('button.toggle'));
 
-  const empty = { error: '', tasks: null, ladder: null, primitives: null };
+  const empty = { error: '', tasks: null, ladder: null, primitives: null, queueRings: null };
+  empty.mutexCalls = null;
   // State survives the Webview being hidden and re-created. `shown` lists toggled-on sections.
   let state =
     vscode.getState() || Object.assign({ fileName: null, targetId: null, shown: [] }, empty);
@@ -32,6 +35,8 @@
     renderPriorityLadder(ladderContent, state.ladder, jumpToLine);
     renderTaskTable(taskContent, state.tasks, jumpToLine);
     renderPrimitivesTable(primitiveContent, state.primitives, jumpToLine);
+    renderQueueRings(ringContent, state.queueRings, jumpToLine);
+    renderMutexTracker(mutexContent, state.mutexCalls, jumpToLine);
   }
 
   function update(changes) {
@@ -72,6 +77,8 @@
           tasks: message.result.tasks,
           ladder: message.result.ladder,
           primitives: message.result.primitives,
+          queueRings: message.result.queueRings,
+          mutexCalls: message.result.mutexCalls,
         });
         break;
       case 'parseError':
