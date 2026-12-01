@@ -51,3 +51,68 @@ h2 code {
 #status.error {
   color: var(--vscode-errorForeground);
 }
+
+.summary {
+  display: flex;
+  gap: 8px;
+}
+
+.pill {
+  padding: 2px 10px;
+  border-radius: 10px;
+  color: var(--vscode-badge-foreground);
+  background: var(--vscode-badge-background);
+}
+
+.pill.warning {
+  color: var(--vscode-inputValidation-warningForeground, var(--vscode-foreground));
+  background: var(--vscode-inputValidation-warningBackground);
+  border: 1px solid var(--vscode-inputValidation-warningBorder);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 4px 8px;
+  border: 1px solid var(--vscode-panel-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  background: var(--vscode-editorWidget-background);
+}
+
+td {
+  font-family: var(--vscode-editor-font-family);
+}
+
+td.placeholder {
+  font-family: var(--vscode-font-family);
+  white-space: normal;
+}
+
+td.unchecked {
+  color: var(--vscode-editorWarning-foreground);
+}
+
+tr.jump {
+  cursor: pointer;
+}
+
+tr.jump:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+tr.jump:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}

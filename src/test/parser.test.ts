@@ -9,7 +9,6 @@ test('isCSourceFile accepts only .c files', () => {
   assert.equal(isCSourceFile('main.cpp'), false);
 });
 
-test('parseSource counts lines and characters', () => {
-  assert.deepEqual(parseSource(''), { lineCount: 0, charCount: 0 });
-  assert.deepEqual(parseSource('int a;\r\nint b;\n'), { lineCount: 2, charCount: 15 });
+test('parseSource returns no tasks for empty input', () => {
+  assert.deepEqual(parseSource(''), { tasks: [] });
 });

@@ -2,6 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import script from './main.client.js';
 import styles from './styles.css';
+import taskTableScript from './taskTable.client.js';
 
 const SECTIONS = [
   { id: 'tasks', title: 'Tasks', hint: 'xTaskCreate*' },
@@ -13,7 +14,7 @@ function renderSection(section: (typeof SECTIONS)[number]): string {
   return `
   <section id="${section.id}">
     <h2>${section.title} <code>${section.hint}</code></h2>
-    <p class="placeholder">No data yet.</p>
+    <div id="${section.id}-content"><p class="placeholder">No data yet.</p></div>
   </section>`;
 }
 
@@ -36,7 +37,8 @@ export function getWebviewHtml(cspSource: string): string {
     <p id="target">Open a <code>.c</code> file to choose a target.</p>
     <p id="status" role="status"></p>
   </header>${SECTIONS.map(renderSection).join('')}
-  <script nonce="${nonce}">${script}</script>
+  <script nonce="${nonce}">${taskTableScript}
+${script}</script>
 </body>
 </html>`;
 }

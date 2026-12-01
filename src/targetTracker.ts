@@ -4,6 +4,7 @@ import { isCSourceFile } from './parser';
 
 export class TargetTracker implements vscode.Disposable {
   private current: vscode.TextDocument | undefined;
+  private version = 0;
   private readonly changed = new vscode.EventEmitter<void>();
   private readonly subscriptions: vscode.Disposable[];
 
@@ -40,6 +41,11 @@ export class TargetTracker implements vscode.Disposable {
     return this.current;
   }
 
+  /** Increments each time the target document changes. */
+  get id(): number {
+    return this.version;
+  }
+
   dispose(): void {
     this.subscriptions.forEach((subscription) => subscription.dispose());
     this.changed.dispose();
@@ -48,6 +54,7 @@ export class TargetTracker implements vscode.Disposable {
   private set(document: vscode.TextDocument | undefined): void {
     if (document !== this.current) {
       this.current = document;
+      this.version++;
       this.changed.fire();
     }
   }

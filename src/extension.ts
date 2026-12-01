@@ -1,6 +1,7 @@
 /** Command registration, Webview lifecycle, and message routing. */
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { revealLine } from './editorNavigation';
 import type { HostToWebview, WebviewToHost } from './messages';
 import { parseSource } from './parser';
 import { TargetTracker } from './targetTracker';
@@ -51,6 +52,11 @@ function handleMessage(message: WebviewToHost, tracker: TargetTracker): void {
     case 'parseCode':
       parseTarget(tracker);
       break;
+    case 'jumpToLine':
+      if (tracker.document) {
+        void revealLine(tracker.document, message.line);
+      }
+      break;
   }
 }
 
@@ -63,13 +69,14 @@ function parseTarget(tracker: TargetTracker): void {
   post({
     command: 'parseResult',
     fileName: path.basename(document.fileName),
-    summary: parseSource(document.getText()),
+    result: parseSource(document.getText()),
   });
 }
 
 function postTarget(tracker: TargetTracker): void {
   const document = tracker.document;
-  post({ command: 'target', fileName: document ? path.basename(document.fileName) : null });
+  const fileName = document ? path.basename(document.fileName) : null;
+  post({ command: 'target', fileName, targetId: tracker.id });
 }
 
 function post(message: HostToWebview): void {

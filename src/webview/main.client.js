@@ -4,9 +4,15 @@
   const button = document.getElementById('parse');
   const target = document.getElementById('target');
   const status = document.getElementById('status');
+  const taskContent = document.getElementById('tasks-content');
 
+  const empty = { status: '', isError: false, tasks: null };
   // State survives the Webview being hidden and re-created.
-  let state = vscode.getState() || { fileName: null, status: '', isError: false };
+  let state = vscode.getState() || Object.assign({ fileName: null, targetId: null }, empty);
+
+  function jumpToLine(line) {
+    vscode.postMessage({ command: 'jumpToLine', line });
+  }
 
   function render() {
     target.textContent = state.fileName
@@ -14,6 +20,7 @@
       : 'Open a .c file to choose a target.';
     status.textContent = state.status;
     status.className = state.isError ? 'error' : '';
+    renderTaskTable(taskContent, state.tasks, jumpToLine);
   }
 
   function update(changes) {
@@ -31,21 +38,21 @@
     switch (message.command) {
       case 'target':
         // A different target makes the previous result stale.
-        if (message.fileName !== state.fileName) {
-          update({ fileName: message.fileName, status: '', isError: false });
+        if (message.targetId !== state.targetId || message.fileName !== state.fileName) {
+          update(
+            Object.assign({ fileName: message.fileName, targetId: message.targetId }, empty),
+          );
         }
         break;
       case 'parseResult':
         update({
-          status:
-            'Round-trip OK: read ' + message.fileName + ' (' +
-            message.summary.lineCount + ' lines, ' +
-            message.summary.charCount + ' characters). Parsing is not implemented yet.',
+          status: 'Parsed ' + message.fileName + '.',
           isError: false,
+          tasks: message.result.tasks,
         });
         break;
       case 'parseError':
-        update({ status: message.message, isError: true });
+        update(Object.assign({}, empty, { status: message.message, isError: true }));
         break;
     }
   });
