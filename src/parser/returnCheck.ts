@@ -4,6 +4,9 @@ import { lookBehind, type CallSite } from './calls';
 const CONDITION = /\b(?:if|while|configASSERT|assert)\s*\($/;
 const CAST = /\(\s*(?:\w+_t|\w+Type)\s*\**\s*\)$/;
 
+/** A variable, member or array element, such as `ctx->queues[i + 1]`. */
+const ASSIGNMENT = /(\.?[A-Za-z_]\w*(?:\s*(?:\.|->)\s*[A-Za-z_]\w*|\s*\[[^[\]]*\])*)\s*=$/;
+
 interface Context {
   discarded: boolean;
   /** Code before the call, with casts and redundant parentheses removed. */
@@ -14,7 +17,7 @@ interface Context {
   assignedTo?: string;
 }
 
-function readContext(code: string, call: CallSite): Context {
+export function readContext(code: string, call: CallSite): Context {
   let before = lookBehind(code, call.start);
   let discarded = false;
   for (;;) {
@@ -30,7 +33,7 @@ function readContext(code: string, call: CallSite): Context {
       break;
     }
   }
-  const assignedTo = /([A-Za-z_](?:[\w.[\]]|->)*)\s*(?<![=!<>])=$/.exec(before)?.[1];
+  const assignedTo = ASSIGNMENT.exec(before)?.[1];
   const after = code.slice(call.end + 1, call.end + 200).trimStart();
   return { discarded, before, after, assignedTo };
 }

@@ -100,7 +100,7 @@ td.placeholder {
   white-space: normal;
 }
 
-td.unchecked {
+td.flagged {
   color: var(--vscode-editorWarning-foreground);
 }
 
@@ -115,4 +115,61 @@ tr.jump:hover {
 tr.jump:focus-visible {
   outline: 1px solid var(--vscode-focusBorder);
   outline-offset: -1px;
+}
+
+.ladder {
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 4px;
+  background: var(--vscode-editorWidget-background);
+}
+
+.ladder h3,
+.ladder h4 {
+  margin: 4px 0 8px;
+  font-size: 1em;
+}
+
+.ladder h4 {
+  margin-top: 12px;
+}
+
+.ladder-end {
+  margin: 4px 0;
+  font-size: 0.85em;
+  color: var(--vscode-descriptionForeground);
+}
+
+.ladder-list {
+  margin: 0 0 0 4px;
+  padding: 0 0 0 8px;
+  border-left: 2px solid var(--vscode-focusBorder);
+  list-style: none;
+}
+
+.ladder-list li {
+  margin: 2px 0;
+  border-left: 3px solid transparent;
+}
+
+.ladder-list li.tied {
+  border-left-color: var(--vscode-editorWarning-foreground);
+}
+
+button.ladder-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 3px 8px;
+  border: none;
+  color: var(--vscode-foreground);
+  background: transparent;
+  text-align: left;
+}
+
+button.ladder-item:hover {
+  background: var(--vscode-list-hoverBackground);
 }

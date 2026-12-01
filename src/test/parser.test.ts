@@ -9,6 +9,10 @@ test('isCSourceFile accepts only .c files', () => {
   assert.equal(isCSourceFile('main.cpp'), false);
 });
 
-test('parseSource returns no tasks for empty input', () => {
-  assert.deepEqual(parseSource(''), { tasks: [] });
+test('parseSource returns nothing for empty input', () => {
+  assert.deepEqual(parseSource(''), {
+    tasks: [],
+    ladder: { resolved: [], unresolved: [] },
+    primitives: [],
+  });
 });

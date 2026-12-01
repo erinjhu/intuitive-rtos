@@ -8,6 +8,8 @@ export interface MaskedSource {
   text: string;
   /** Like `text`, with string and character literal contents blanked too. Used to find syntax. */
   code: string;
+  /** Like `code`, but keeping preprocessor directives. Used to find references in macros. */
+  references: string;
 }
 
 export function maskSource(source: string): MaskedSource {
@@ -38,11 +40,15 @@ export function maskSource(source: string): MaskedSource {
     }
   }
 
-  for (const [from, to] of inactiveRanges(code.join(''))) {
+  const references = code.slice();
+  for (const { from, to, disabled } of inactiveRanges(code.join(''))) {
     blank(text, from, to);
     blank(code, from, to);
+    if (disabled) {
+      blank(references, from, to);
+    }
   }
-  return { text: text.join(''), code: code.join('') };
+  return { text: text.join(''), code: code.join(''), references: references.join('') };
 }
 
 function lineCommentEnd(source: string, start: number): number {
@@ -73,9 +79,9 @@ function literalEnd(source: string, start: number): number {
   return source.length;
 }
 
-/** Offset ranges of preprocessor directives and of code disabled with `#if 0`. */
-function inactiveRanges(code: string): [number, number][] {
-  const ranges: [number, number][] = [];
+/** Lines holding preprocessor directives or code disabled with `#if 0`. */
+function inactiveRanges(code: string): { from: number; to: number; disabled: boolean }[] {
+  const ranges: { from: number; to: number; disabled: boolean }[] = [];
   const lines = code.split('\n');
   let offset = 0;
   let continued = false;
@@ -98,7 +104,7 @@ function inactiveRanges(code: string): [number, number][] {
       }
     }
     if (isDirective || disabled > 0) {
-      ranges.push([offset, offset + line.length]);
+      ranges.push({ from: offset, to: offset + line.length, disabled: disabled > 0 });
     }
     continued = isDirective && /\\\r?$/.test(line);
     offset += line.length + 1;

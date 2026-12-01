@@ -5,8 +5,10 @@
   const target = document.getElementById('target');
   const status = document.getElementById('status');
   const taskContent = document.getElementById('tasks-content');
+  const ladderContent = document.getElementById('ladder-content');
+  const primitiveContent = document.getElementById('primitives-content');
 
-  const empty = { status: '', isError: false, tasks: null };
+  const empty = { status: '', isError: false, tasks: null, ladder: null, primitives: null };
   // State survives the Webview being hidden and re-created.
   let state = vscode.getState() || Object.assign({ fileName: null, targetId: null }, empty);
 
@@ -20,7 +22,9 @@
       : 'Open a .c file to choose a target.';
     status.textContent = state.status;
     status.className = state.isError ? 'error' : '';
+    renderPriorityLadder(ladderContent, state.ladder, jumpToLine);
     renderTaskTable(taskContent, state.tasks, jumpToLine);
+    renderPrimitivesTable(primitiveContent, state.primitives, jumpToLine);
   }
 
   function update(changes) {
@@ -49,6 +53,8 @@
           status: 'Parsed ' + message.fileName + '.',
           isError: false,
           tasks: message.result.tasks,
+          ladder: message.result.ladder,
+          primitives: message.result.primitives,
         });
         break;
       case 'parseError':
