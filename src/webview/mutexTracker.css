@@ -1,3 +1,13 @@
+.tracker-heading {
+  margin: 14px 0 4px;
+  font-size: 1em;
+}
+
+/* Quieter than the handle and status, which carry the finding. */
+td.function-name {
+  color: var(--vscode-descriptionForeground);
+}
+
 /* Pair tints: teal, blue, violet, green. Red and amber are kept for unmatched calls. */
 .mutex-table .pair-tint-0 {
   --pair-color: var(--vscode-terminal-ansiCyan);
@@ -41,11 +51,108 @@
   outline-color: var(--vscode-focusBorder);
 }
 
-.unmatched-tag {
+.fix {
+  display: inline-block;
   margin-left: 8px;
-  padding: 1px 8px;
-  border: 1px solid var(--vscode-editorError-foreground);
-  border-radius: 10px;
+  vertical-align: top;
+  font-family: var(--vscode-font-family);
+}
+
+.fix-icon {
+  margin-right: 6px;
   color: var(--vscode-errorForeground);
   font-weight: 600;
+}
+
+button.fix-button {
+  margin-right: 4px;
+  padding: 1px 10px;
+  border-color: var(--vscode-button-border, var(--vscode-panel-border));
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+}
+
+button.fix-button:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+button.fix-button.primary {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+}
+
+button.fix-button.primary:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+button.fix-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.fix-menu {
+  max-width: 420px;
+  margin-top: 4px;
+  padding: 4px;
+  border: 1px solid var(--vscode-menu-border, var(--vscode-panel-border));
+  border-radius: 4px;
+  color: var(--vscode-menu-foreground, var(--vscode-foreground));
+  background: var(--vscode-menu-background, var(--vscode-editorWidget-background));
+  white-space: normal;
+}
+
+button.fix-option {
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  border: none;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+}
+
+button.fix-option:hover,
+button.fix-option:focus-visible {
+  color: var(--vscode-menu-selectionForeground, var(--vscode-foreground));
+  background: var(--vscode-menu-selectionBackground, var(--vscode-list-hoverBackground));
+}
+
+.fix-note {
+  margin: 4px 8px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.fix > .fix-note {
+  max-width: 420px;
+  margin: 4px 0 0;
+  white-space: normal;
+}
+
+.fix-note.warning {
+  color: var(--vscode-editorWarning-foreground);
+}
+
+/* Quieter than Preview Fix and Insert Fix. */
+button.fix-button.muted {
+  border-color: var(--vscode-panel-border);
+  color: var(--vscode-descriptionForeground);
+  background: transparent;
+}
+
+button.fix-button.muted:hover {
+  color: var(--vscode-foreground);
+  background: var(--vscode-list-hoverBackground);
+}
+
+button.restore-link {
+  padding: 2px 4px;
+  border: none;
+  color: var(--vscode-textLink-foreground);
+  background: transparent;
+}
+
+button.restore-link:hover {
+  color: var(--vscode-textLink-activeForeground);
+  background: transparent;
+  text-decoration: underline;
 }

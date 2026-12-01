@@ -45,6 +45,14 @@ function highlightLine(editor: vscode.TextEditor, range: vscode.Range): void {
   highlight = vscode.Disposable.from(decoration, listener);
 }
 
+/** Brings the document into view without moving focus or the cursor. */
+export async function showDocument(document: vscode.TextDocument): Promise<vscode.TextEditor> {
+  return vscode.window.showTextDocument(document, {
+    viewColumn: columnFor(document),
+    preserveFocus: true,
+  });
+}
+
 function columnFor(document: vscode.TextDocument): vscode.ViewColumn {
   const uri = document.uri.toString();
   const visible = vscode.window.visibleTextEditors.find((editor) => editor.document === document);

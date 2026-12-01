@@ -12,12 +12,61 @@
 
   const empty = { error: '', tasks: null, ladder: null, primitives: null, queueRings: null };
   empty.mutexCalls = null;
+  // Owned by the extension host, which resends it on `ready`.
+  let activeRowId = null;
+  let ignoredKeys = [];
+  let markedHandles = [];
   // State survives the Webview being hidden and re-created. `shown` lists toggled-on sections.
   let state =
     vscode.getState() || Object.assign({ fileName: null, targetId: null, shown: [] }, empty);
 
   function jumpToLine(line) {
     vscode.postMessage({ command: 'jumpToLine', line });
+  }
+
+  const fixActions = {
+    preview(item, { targetLine, insertText, label }) {
+      const rowId = item.id;
+      vscode.postMessage({ command: 'previewMutexFix', rowId, targetLine, insertText, label });
+    },
+    cancel() {
+      vscode.postMessage({ command: 'cancelMutexFix' });
+    },
+    insert(item, { targetLine, insertText }) {
+      vscode.postMessage({ command: 'insertMutexFix', rowId: item.id, targetLine, insertText });
+    },
+    ignore(item) {
+      vscode.postMessage({ command: 'ignoreMutexFix', rowId: item.id, key: item.key });
+    },
+    restore() {
+      vscode.postMessage({ command: 'restoreIgnoredMutexes' });
+    },
+    mark(item) {
+      // Every row of the handle moves, so a preview on any of them must be cancelled.
+      const handle = item.mutexName;
+      const rowIds = state.mutexCalls
+        .filter((call) => call.mutexName === handle)
+        .map((call) => call.id);
+      vscode.postMessage({ command: 'markSemaphore', handle, rowIds });
+    },
+    unmarkAll() {
+      vscode.postMessage({ command: 'unmarkSemaphores' });
+    },
+  };
+
+  function renderMutexes() {
+    const view = { activeRowId, ignoredKeys, markedHandles };
+    renderMutexTracker(mutexContent, state.mutexCalls, jumpToLine, fixActions, view);
+  }
+
+  /** Redraws the table for a new preview state, keeping keyboard focus on the row's controls. */
+  function showPreviewState(rowId) {
+    const focused = document.activeElement?.closest?.('.fix')?.getAttribute('data-row');
+    activeRowId = rowId;
+    renderMutexes();
+    if (focused !== undefined) {
+      mutexContent.querySelector('.fix[data-row="' + focused + '"] button')?.focus();
+    }
   }
 
   function renderVisibility() {
@@ -36,7 +85,7 @@
     renderTaskTable(taskContent, state.tasks, jumpToLine);
     renderPrimitivesTable(primitiveContent, state.primitives, jumpToLine);
     renderQueueRings(ringContent, state.queueRings, jumpToLine);
-    renderMutexTracker(mutexContent, state.mutexCalls, jumpToLine);
+    renderMutexes();
   }
 
   function update(changes) {
@@ -70,6 +119,17 @@
             Object.assign({ fileName: message.fileName, targetId: message.targetId }, empty),
           );
         }
+        break;
+      case 'previewStateChanged':
+        showPreviewState(message.activeRowId);
+        break;
+      case 'ignoredMutexesChanged':
+        ignoredKeys = message.keys;
+        renderMutexes();
+        break;
+      case 'markedSemaphoresChanged':
+        markedHandles = message.handles;
+        renderMutexes();
         break;
       case 'parseResult':
         update({

@@ -2,11 +2,13 @@
 import { randomBytes } from 'node:crypto';
 import domScript from './dom.client.js';
 import script from './main.client.js';
+import fixMenuScript from './mutexFixMenu.client.js';
 import mutexStyles from './mutexTracker.css';
 import mutexScript from './mutexTracker.client.js';
 import primitivesScript from './primitivesTable.client.js';
 import ladderScript from './priorityLadder.client.js';
 import ringsScript from './queueRings.client.js';
+import semaphoreScript from './semaphoreTable.client.js';
 import styles from './styles.css';
 import taskTableScript from './taskTable.client.js';
 
@@ -30,9 +32,9 @@ const SECTIONS: Section[] = [
   { id: 'rings', title: 'Queue Rings', hint: 'xQueueCreate*', toggle: 'Queue Rings' },
   {
     id: 'mutexes',
-    title: 'Mutex Tracker',
+    title: 'Mutex and Semaphore Tracker',
     hint: 'xSemaphoreTake*, xSemaphoreGive*',
-    toggle: 'Mutex Tracker',
+    toggle: 'Mutex and Semaphore Tracker',
   },
   { id: 'diagnostics',title: 'ISR / Rule Diagnostics', hint: 'ISR handlers and blocking calls' },
 ];
@@ -60,8 +62,9 @@ export function getWebviewHtml(cspSource: string): string {
   const nonce = randomBytes(16).toString('base64');
   const csp = `default-src 'none'; style-src ${cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';`;
   // Order matters: helpers and renderers are defined before the entry script runs.
-  const renderers = [ladderScript, taskTableScript, primitivesScript, ringsScript, mutexScript];
-  const scripts = [domScript, ...renderers, script].join('');
+  const renderers = [ladderScript, taskTableScript, primitivesScript, ringsScript];
+  const trackers = [fixMenuScript, mutexScript, semaphoreScript];
+  const scripts = [domScript, ...renderers, ...trackers, script].join('');
 
   return `<!DOCTYPE html>
 <html lang="en">

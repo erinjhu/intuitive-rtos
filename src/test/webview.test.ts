@@ -37,7 +37,7 @@ test('Webview has one toggle per component, off by default, and no target line',
       ['tasks', 'Task Table'],
       ['primitives', 'Kernel Primitives Table'],
       ['rings', 'Queue Rings'],
-      ['mutexes', 'Mutex Tracker'],
+      ['mutexes', 'Mutex and Semaphore Tracker'],
     ],
   );
   assert.doesNotMatch(html, /id="target"/);

@@ -22,8 +22,8 @@ test('pairs takes and gives across interleaved mutexes with accurate lines', () 
   assert.deepEqual(rows(source), [
     ['xSpiBusMutex', 2, 'Taken', 'pair-1'],
     ['xLogMutex', 3, 'Taken', 'pair-2'],
-    ['xSpiBusMutex', 4, 'Freed', 'pair-1'],
-    ['xLogMutex', 5, 'Freed', 'pair-2'],
+    ['xSpiBusMutex', 4, 'Given', 'pair-1'],
+    ['xLogMutex', 5, 'Given', 'pair-2'],
   ]);
   assert.deepEqual(
     trackMutexCalls(source).map((call) => call.id),
@@ -38,7 +38,7 @@ xSemaphoreGive(xSpiBusMutex);`;
   assert.deepEqual(rows(source), [
     ['xLogMutex', 1, 'Taken', null],
     ['xSpiBusMutex', 2, 'Taken', 'pair-1'],
-    ['xSpiBusMutex', 3, 'Freed', 'pair-1'],
+    ['xSpiBusMutex', 3, 'Given', 'pair-1'],
   ]);
 });
 
@@ -48,10 +48,10 @@ xSemaphoreTake(xLogMutex, 0);
 xSemaphoreGive(xLogMutex);
 xSemaphoreGive(xLogMutex);`;
   assert.deepEqual(rows(source), [
-    ['xLogMutex', 1, 'Freed', null],
+    ['xLogMutex', 1, 'Given', null],
     ['xLogMutex', 2, 'Taken', 'pair-1'],
-    ['xLogMutex', 3, 'Freed', 'pair-1'],
-    ['xLogMutex', 4, 'Freed', null],
+    ['xLogMutex', 3, 'Given', 'pair-1'],
+    ['xLogMutex', 4, 'Given', null],
   ]);
 });
 
@@ -65,10 +65,10 @@ xSemaphoreGiveFromISR(xIsrSem, &woken);`;
   assert.deepEqual(rows(source), [
     ['xLock', 1, 'Taken', 'pair-1'],
     ['xLock', 2, 'Taken', 'pair-2'],
-    ['xLock', 3, 'Freed', 'pair-2'],
-    ['xLock', 4, 'Freed', 'pair-1'],
+    ['xLock', 3, 'Given', 'pair-2'],
+    ['xLock', 4, 'Given', 'pair-1'],
     ['xIsrSem', 5, 'Taken', 'pair-3'],
-    ['xIsrSem', 6, 'Freed', 'pair-3'],
+    ['xIsrSem', 6, 'Given', 'pair-3'],
   ]);
 });
 
@@ -87,6 +87,43 @@ test('ignores comments, strings, prototypes and disabled code without shifting l
     '                pdMS_TO_TICKS(5));',
   ].join('\r\n');
   assert.deepEqual(rows(source), [['dev->lock', 10, 'Taken', null]]);
+});
+
+test('names the function around each call in tasks, ISRs and nested blocks', () => {
+  const source = `xSemaphoreGive(boot);
+void vProducerTask(void *pvParameters)
+{
+    for (;;) {
+        if (xSemaphoreTake(m, 10) == pdTRUE) {
+            switch (mode) {
+            case 1: { xSemaphoreGive(m); break; }
+            }
+        }
+    }
+}
+
+void EXTI4_IRQHandler(void) {
+    xSemaphoreGiveFromISR(sig, &woken);
+}
+
+static BaseType_t
+vConsumerTask(void (*callback)(int), int timeout) // a { brace in a comment
+{
+    do { xSemaphoreTake(sig, timeout); } while (busy("}"));
+    return pdPASS;
+}
+xSemaphoreGive(late);`;
+  assert.deepEqual(
+    trackMutexCalls(source).map((call) => [call.line, call.enclosingFunction]),
+    [
+      [1, '<file scope>'],
+      [5, 'vProducerTask'],
+      [7, 'vProducerTask'],
+      [14, 'EXTI4_IRQHandler'],
+      [20, 'vConsumerTask'],
+      [23, '<file scope>'],
+    ],
+  );
 });
 
 test('parseSource includes the mutex calls', () => {
