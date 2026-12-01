@@ -8,6 +8,8 @@
   const primitiveContent = document.getElementById('primitives-content');
   const ringContent = document.getElementById('rings-content');
   const mutexContent = document.getElementById('mutexes-content');
+  const pendingContent = document.getElementById('pending-content');
+  const pendingCount = document.getElementById('pending-count');
   const toggles =Array.from(document.querySelectorAll('button.toggle'));
 
   const empty = { error: '', tasks: null, ladder: null, primitives: null, queueRings: null };
@@ -16,6 +18,8 @@
   let activeRowId = null;
   let ignoredKeys = [];
   let markedHandles = [];
+  // The row last opened from the pending fixes list, until the next parse.
+  let focusedRowId = null;
   // State survives the Webview being hidden and re-created. `shown` lists toggled-on sections.
   let state =
     vscode.getState() || Object.assign({ fileName: null, targetId: null, shown: [] }, empty);
@@ -57,6 +61,27 @@
   function renderMutexes() {
     const view = { activeRowId, ignoredKeys, markedHandles };
     renderMutexTracker(mutexContent, state.mutexCalls, jumpToLine, fixActions, view);
+    findFixControls(focusedRowId)?.closest('tr').classList.add('focused-fix');
+
+    const pending =
+      state.mutexCalls && listPendingFixes(state.mutexCalls, ignoredKeys, markedHandles);
+    renderPendingBadge(pendingCount, pending);
+    renderPendingFixes(pendingContent, pending, openFix);
+  }
+
+  function findFixControls(rowId) {
+    return mutexContent.querySelector('.fix[data-row="' + rowId + '"]');
+  }
+
+  /** Shows the call in the editor and its fix controls in the tracker. */
+  function openFix(item) {
+    focusedRowId = item.id;
+    const shown = state.shown.includes('mutexes') ? state.shown : [...state.shown, 'mutexes'];
+    update({ shown });
+    jumpToLine(item.line);
+    const controls = findFixControls(item.id);
+    controls?.openFix();
+    controls?.closest('tr').scrollIntoView({ block: 'center' });
   }
 
   /** Redraws the table for a new preview state, keeping keyboard focus on the row's controls. */
@@ -65,7 +90,7 @@
     activeRowId = rowId;
     renderMutexes();
     if (focused !== undefined) {
-      mutexContent.querySelector('.fix[data-row="' + focused + '"] button')?.focus();
+      findFixControls(focused)?.querySelector('button')?.focus();
     }
   }
 
@@ -115,6 +140,7 @@
       case 'target':
         // A different target makes the previous result stale.
         if (message.targetId !== state.targetId || message.fileName !== state.fileName) {
+          focusedRowId = null;
           update(
             Object.assign({ fileName: message.fileName, targetId: message.targetId }, empty),
           );
@@ -132,6 +158,8 @@
         renderMutexes();
         break;
       case 'parseResult':
+        // Row ids belong to one parse result.
+        focusedRowId = null;
         update({
           error: '',
           tasks: message.result.tasks,
@@ -142,6 +170,7 @@
         });
         break;
       case 'parseError':
+        focusedRowId = null;
         update(Object.assign({}, empty, { error: message.message }));
         break;
     }

@@ -5,6 +5,8 @@ import script from './main.client.js';
 import fixMenuScript from './mutexFixMenu.client.js';
 import mutexStyles from './mutexTracker.css';
 import mutexScript from './mutexTracker.client.js';
+import pendingStyles from './pendingFixes.css';
+import pendingScript from './pendingFixes.client.js';
 import primitivesScript from './primitivesTable.client.js';
 import ladderScript from './priorityLadder.client.js';
 import ringsScript from './queueRings.client.js';
@@ -18,6 +20,8 @@ interface Section {
   hint: string;
   /** Label of the button that shows and hides the section. Omitted: always shown. */
   toggle?: string;
+  /** Gives the toggle a count badge, filled in by the script. */
+  counted?: boolean;
 }
 
 const SECTIONS: Section[] = [
@@ -30,6 +34,7 @@ const SECTIONS: Section[] = [
     toggle: 'Kernel Primitives Table',
   },
   { id: 'rings', title: 'Queue Rings', hint: 'xQueueCreate*', toggle: 'Queue Rings' },
+  { id: 'pending', title: 'Pending Fixes', hint: '', toggle: 'Pending Fixes', counted: true },
   {
     id: 'mutexes',
     title: 'Mutex and Semaphore Tracker',
@@ -43,8 +48,11 @@ function renderToggle(section: Section): string {
   if (!section.toggle) {
     return '';
   }
+  const badge = section.counted
+    ? ` <span id="${section.id}-count" class="toggle-count" hidden></span>`
+    : '';
   return `
-      <button type="button" class="toggle" aria-pressed="false" aria-controls="${section.id}">${section.toggle}</button>`;
+      <button type="button" class="toggle" aria-pressed="false" aria-controls="${section.id}">${section.toggle}${badge}</button>`;
 }
 
 function renderSection(section: Section): string {
@@ -63,7 +71,7 @@ export function getWebviewHtml(cspSource: string): string {
   const csp = `default-src 'none'; style-src ${cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';`;
   // Order matters: helpers and renderers are defined before the entry script runs.
   const renderers = [ladderScript, taskTableScript, primitivesScript, ringsScript];
-  const trackers = [fixMenuScript, mutexScript, semaphoreScript];
+  const trackers = [fixMenuScript, mutexScript, semaphoreScript, pendingScript];
   const scripts = [domScript, ...renderers, ...trackers, script].join('');
 
   return `<!DOCTYPE html>
@@ -73,7 +81,7 @@ export function getWebviewHtml(cspSource: string): string {
   <meta http-equiv="Content-Security-Policy" content="${csp}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FreeRTOS Inspector</title>
-  <style>${styles}${mutexStyles}</style>
+  <style>${styles}${mutexStyles}${pendingStyles}</style>
 </head>
 <body>
   <header>

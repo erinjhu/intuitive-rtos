@@ -1,0 +1,69 @@
+.toggle-count {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 10px;
+  color: var(--vscode-badge-foreground);
+  background: var(--vscode-badge-background);
+  font-size: 0.85em;
+  font-weight: 600;
+  text-align: center;
+}
+
+.toggle-count[hidden] {
+  display: none;
+}
+
+.pending-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pending-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 4px;
+  background: var(--vscode-editorWidget-background);
+}
+
+.pending-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pending-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.pending-context .unmatched-tag {
+  margin-left: 0;
+}
+
+.pending-code {
+  font-family: var(--vscode-editor-font-family);
+}
+
+.pending-suggestion {
+  margin: 4px 0 0;
+  color: var(--vscode-descriptionForeground);
+}
+
+.pending-item > button {
+  flex-shrink: 0;
+}
+
+/* The row that Open Fix scrolled to. */
+.mutex-table tr.focused-fix {
+  outline: 3px solid var(--vscode-focusBorder);
+  outline-offset: -3px;
+}

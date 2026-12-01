@@ -89,6 +89,18 @@ function createFixControls(item, activeRowId, actions) {
     root.append(trigger, ignore, mark, menu);
   }
 
+  // Used by the pending fixes list. It previews or offers choices, and never inserts.
+  root.openFix = () => {
+    if (chosen) {
+      actions.preview(item, chosen);
+    } else if (suggestions.length === 1) {
+      choose(suggestions[0]);
+    } else {
+      closeFixMenus(root);
+      root.setOpen(true);
+    }
+  };
+
   function choose(suggestion) {
     root.setOpen?.(false);
     previewedFixes.set(item.id, suggestion);
