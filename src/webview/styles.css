@@ -173,3 +173,38 @@ button.ladder-item {
 button.ladder-item:hover {
   background: var(--vscode-list-hoverBackground);
 }
+
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* Off: a quiet outline. On: solid, bold and ticked, so colour is not the only cue. */
+button.toggle {
+  padding: 4px 10px;
+  border-color: var(--vscode-panel-border);
+  color: var(--vscode-descriptionForeground);
+  background: transparent;
+}
+
+button.toggle:hover {
+  color: var(--vscode-foreground);
+  background: var(--vscode-list-hoverBackground);
+}
+
+button.toggle[aria-pressed='true'] {
+  border-color: var(--vscode-focusBorder);
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+  font-weight: 600;
+}
+
+button.toggle[aria-pressed='true']::before {
+  content: '✓ ';
+}
+
+button.toggle[aria-pressed='true']:hover {
+  background: var(--vscode-button-hoverBackground);
+}

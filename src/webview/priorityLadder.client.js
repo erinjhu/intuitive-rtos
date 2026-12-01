@@ -35,15 +35,15 @@ function createLadderList(entries, onJump) {
   return list;
 }
 
-/** `ladder` is null before the first parse. Nothing is shown when there are no tasks. */
+/** `ladder` is null before the first parse. */
 function renderPriorityLadder(container, ladder, onJump) {
   if (!ladder || ladder.resolved.length + ladder.unresolved.length === 0) {
-    container.replaceChildren();
+    const message = ladder ? 'No tasks to rank.' : 'No data yet.';
+    container.replaceChildren(createElement('p', message, 'placeholder'));
     return;
   }
 
   const card = createElement('div', undefined, 'ladder');
-  card.append(createElement('h3', 'Priority Ladder'));
   if (ladder.resolved.length > 0) {
     card.append(
       createElement('p', '▲ Highest Priority', 'ladder-end'),

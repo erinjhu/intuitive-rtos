@@ -2,7 +2,7 @@
 
 Offline static inspector for FreeRTOS C code. Run **rtos-sim: Open FreeRTOS Inspector** from the Command Palette.
 
-`parse code` lists every `xTaskCreate` and `xTaskCreateStatic` call in the target `.c` file. A priority ladder ranks the same tasks from highest to lowest priority. A second table lists queues, semaphores, mutexes and software timers, and flags the ones never referenced. Click a row or ladder item to jump to its line. ISR analysis is not implemented yet.
+`parse code` lists every `xTaskCreate` and `xTaskCreateStatic` call in the target `.c` file. A priority ladder ranks the same tasks from highest to lowest priority. A second table lists queues, semaphores, mutexes and software timers, and flags the ones never referenced. Click a row or ladder item to jump to its line. The ladder and tables start hidden; the buttons at the top show and hide them. ISR analysis is not implemented yet.
 
 ## Limits
 

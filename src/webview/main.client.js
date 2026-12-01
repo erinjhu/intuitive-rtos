@@ -1,27 +1,34 @@
-// Runs inside the Webview. File names are written with textContent only, never innerHTML.
+// Runs inside the Webview. Parsed text is written with textContent only, never innerHTML.
 (function () {
   const vscode = acquireVsCodeApi();
   const button = document.getElementById('parse');
-  const target = document.getElementById('target');
   const status = document.getElementById('status');
   const taskContent = document.getElementById('tasks-content');
   const ladderContent = document.getElementById('ladder-content');
   const primitiveContent = document.getElementById('primitives-content');
+  const toggles = Array.from(document.querySelectorAll('button.toggle'));
 
-  const empty = { status: '', isError: false, tasks: null, ladder: null, primitives: null };
-  // State survives the Webview being hidden and re-created.
-  let state = vscode.getState() || Object.assign({ fileName: null, targetId: null }, empty);
+  const empty = { error: '', tasks: null, ladder: null, primitives: null };
+  // State survives the Webview being hidden and re-created. `shown` lists toggled-on sections.
+  let state =
+    vscode.getState() || Object.assign({ fileName: null, targetId: null, shown: [] }, empty);
 
   function jumpToLine(line) {
     vscode.postMessage({ command: 'jumpToLine', line });
   }
 
+  function renderVisibility() {
+    for (const toggle of toggles) {
+      const id = toggle.getAttribute('aria-controls');
+      const shown = state.shown.includes(id);
+      toggle.setAttribute('aria-pressed', String(shown));
+      document.getElementById(id).hidden = !shown;
+    }
+  }
+
   function render() {
-    target.textContent = state.fileName
-      ? 'Target: ' + state.fileName
-      : 'Open a .c file to choose a target.';
-    status.textContent = state.status;
-    status.className = state.isError ? 'error' : '';
+    status.textContent = state.error;
+    renderVisibility();
     renderPriorityLadder(ladderContent, state.ladder, jumpToLine);
     renderTaskTable(taskContent, state.tasks, jumpToLine);
     renderPrimitivesTable(primitiveContent, state.primitives, jumpToLine);
@@ -37,6 +44,17 @@
     vscode.postMessage({ command: 'parseCode' });
   });
 
+  for (const toggle of toggles) {
+    toggle.addEventListener('click', () => {
+      const id = toggle.getAttribute('aria-controls');
+      update({
+        shown: state.shown.includes(id)
+          ? state.shown.filter((other) => other !== id)
+          : [...state.shown, id],
+      });
+    });
+  }
+
   window.addEventListener('message', (event) => {
     const message = event.data;
     switch (message.command) {
@@ -50,15 +68,14 @@
         break;
       case 'parseResult':
         update({
-          status: 'Parsed ' + message.fileName + '.',
-          isError: false,
+          error: '',
           tasks: message.result.tasks,
           ladder: message.result.ladder,
           primitives: message.result.primitives,
         });
         break;
       case 'parseError':
-        update(Object.assign({}, empty, { status: message.message, isError: true }));
+        update(Object.assign({}, empty, { error: message.message }));
         break;
     }
   });

@@ -22,6 +22,14 @@
         "command": "rtos-sim.open",
         "title": "rtos-sim: Open FreeRTOS Inspector"
       }
+    ],
+    "keybindings": [
+      {
+        "command": "rtos-sim.open",
+        "key": "ctrl+j",
+        "mac": "cmd+j",
+        "when": "editorTextFocus"
+      }
     ]
   },
   "scripts": {

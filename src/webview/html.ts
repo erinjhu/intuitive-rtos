@@ -7,23 +7,41 @@ import ladderScript from './priorityLadder.client.js';
 import styles from './styles.css';
 import taskTableScript from './taskTable.client.js';
 
-const SECTIONS = [
-  { id: 'tasks', title: 'Tasks', hint: 'xTaskCreate*' },
+interface Section {
+  id: string;
+  title: string;
+  hint: string;
+  /** Label of the button that shows and hides the section. Omitted: always shown. */
+  toggle?: string;
+}
+
+const SECTIONS: Section[] = [
+  { id: 'ladder', title: 'Task Priority Ladder', hint: '', toggle: 'Task Priority Ladder' },
+  { id: 'tasks', title: 'Tasks', hint: 'xTaskCreate*', toggle: 'Task Table' },
   {
     id: 'primitives',
     title: 'Kernel Primitives',
     hint: 'xQueueCreate*, xSemaphoreCreate*, xTimerCreate*',
+    toggle: 'Kernel Primitives Table',
   },
   { id: 'diagnostics', title: 'ISR / Rule Diagnostics', hint: 'ISR handlers and blocking calls' },
 ];
 
-function renderSection(section: (typeof SECTIONS)[number]): string {
-  // The priority ladder sits above the task table.
-  const ladder = section.id === 'tasks' ? '<div id="ladder-content"></div>' : '';
+function renderToggle(section: Section): string {
+  if (!section.toggle) {
+    return '';
+  }
   return `
-  <section id="${section.id}">
-    <h2>${section.title} <code>${section.hint}</code></h2>
-    ${ladder}
+      <button type="button" class="toggle" aria-pressed="false" aria-controls="${section.id}">${section.toggle}</button>`;
+}
+
+function renderSection(section: Section): string {
+  const hint = section.hint ? ` <code>${section.hint}</code>` : '';
+  // Toggled components start hidden, before the script runs.
+  const hidden = section.toggle ? ' hidden' : '';
+  return `
+  <section id="${section.id}"${hidden}>
+    <h2>${section.title}${hint}</h2>
     <div id="${section.id}-content"><p class="placeholder">No data yet.</p></div>
   </section>`;
 }
@@ -46,8 +64,9 @@ export function getWebviewHtml(cspSource: string): string {
 <body>
   <header>
     <button id="parse" type="button">parse code</button>
-    <p id="target">Open a <code>.c</code> file to choose a target.</p>
-    <p id="status" role="status"></p>
+    <div class="toggles" role="group" aria-label="Show or hide components">${SECTIONS.map(renderToggle).join('')}
+    </div>
+    <p id="status" class="error" role="status"></p>
   </header>${SECTIONS.map(renderSection).join('')}
   <script nonce="${nonce}">${scripts}</script>
 </body>
