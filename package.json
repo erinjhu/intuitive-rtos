@@ -1,0 +1,41 @@
+{
+  "name": "rtos-sim",
+  "displayName": "FreeRTOS Static Inspector",
+  "description": "Offline FreeRTOS C code parser and static task/queue/ISR inspector",
+  "version": "0.0.1",
+  "publisher": "rtos-sim",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:c"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "rtos-sim.open",
+        "title": "rtos-sim: Open FreeRTOS Inspector"
+      }
+    ]
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "compile": "npm run check-types && node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "vscode:prepublish": "npm run check-types && node esbuild.js --production",
+    "test": "npm run check-types && node esbuild.js --tests && node --test \"out/test/**/*.test.js\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

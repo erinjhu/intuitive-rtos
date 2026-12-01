@@ -1,0 +1,77 @@
+/** Command registration, Webview lifecycle, and message routing. */
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import type { HostToWebview, WebviewToHost } from './messages';
+import { parseSource } from './parser';
+import { TargetTracker } from './targetTracker';
+import { getWebviewHtml } from './webview/html';
+
+let panel: vscode.WebviewPanel | undefined;
+
+export function activate(context: vscode.ExtensionContext): void {
+  const tracker = new TargetTracker();
+
+  context.subscriptions.push(
+    tracker,
+    tracker.onDidChange(() => postTarget(tracker)),
+    vscode.commands.registerCommand('rtos-sim.open', () => openInspector(context, tracker)),
+    { dispose: () => panel?.dispose() },
+  );
+}
+
+export function deactivate(): void {}
+
+function openInspector(context: vscode.ExtensionContext, tracker: TargetTracker): void {
+  if (panel) {
+    panel.reveal(undefined, true);
+    return;
+  }
+
+  panel = vscode.window.createWebviewPanel(
+    'rtos-sim.inspector',
+    'FreeRTOS Inspector',
+    { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
+    { enableScripts: true, localResourceRoots: [] },
+  );
+
+  panel.webview.onDidReceiveMessage(
+    (message: WebviewToHost) => handleMessage(message, tracker),
+    undefined,
+    context.subscriptions,
+  );
+  panel.onDidDispose(() => (panel = undefined), undefined, context.subscriptions);
+  panel.webview.html = getWebviewHtml(panel.webview.cspSource);
+}
+
+function handleMessage(message: WebviewToHost, tracker: TargetTracker): void {
+  switch (message.command) {
+    case 'ready':
+      postTarget(tracker);
+      break;
+    case 'parseCode':
+      parseTarget(tracker);
+      break;
+  }
+}
+
+function parseTarget(tracker: TargetTracker): void {
+  const document = tracker.document;
+  if (!document) {
+    post({ command: 'parseError', message: 'Open a .c file, then click "parse code".' });
+    return;
+  }
+  post({
+    command: 'parseResult',
+    fileName: path.basename(document.fileName),
+    summary: parseSource(document.getText()),
+  });
+}
+
+function postTarget(tracker: TargetTracker): void {
+  const document = tracker.document;
+  post({ command: 'target', fileName: document ? path.basename(document.fileName) : null });
+}
+
+function post(message: HostToWebview): void {
+  void panel?.webview.postMessage(message);
+}
