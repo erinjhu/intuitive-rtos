@@ -1,6 +1,7 @@
 /** Works out where a semaphore is held after a take, based on how the result is tested. */
 import { innermostBlock, matchForwards, previousIndex, type Block } from './blocks';
 import type { CallSite } from './calls';
+import { isCmsisApi } from './rtosApi';
 
 export interface HeldRegion {
   /** The block in which the matching give belongs. */
@@ -11,6 +12,23 @@ export interface HeldRegion {
 
 const FAILURE_AFTER = /^\s*\)*\s*(?:!=\s*(?:pdTRUE|pdPASS|1)|==\s*(?:pdFALSE|pdFAIL|0))\b/;
 const FAILURE_BEFORE = /(?:!|\b(?:pdTRUE|pdPASS)\s*!=|\b(?:pdFALSE|pdFAIL)\s*==)\s*\(*\s*$/;
+// CMSIS-RTOS v2 returns osOK (0) on success and a negative `osStatus_t` otherwise.
+const CMSIS_FAILURE_AFTER = /^\s*\)*\s*(?:!=\s*(?:osOK|0)|==\s*osError\w*)\b/;
+const CMSIS_FAILURE_BEFORE = /(?:\bosOK\s*!=|\bosError\w*\s*==)\s*\(*\s*$/;
+
+/** Whether the condition is true when the take failed. */
+function takeFailed(code: string, call: CallSite, open: number, close: number): boolean {
+  const before = code.slice(open + 1, call.start);
+  const after = code.slice(call.end + 1, close);
+  if (!isCmsisApi(call.name)) {
+    return FAILURE_AFTER.test(after) || FAILURE_BEFORE.test(before);
+  }
+  if (CMSIS_FAILURE_AFTER.test(after) || CMSIS_FAILURE_BEFORE.test(before)) {
+    return true;
+  }
+  // `!osMutexAcquire(...)` is true on success. A bare call is true on any error.
+  return !/!\s*\(*\s*$/.test(before) && /^[\s(]*$/.test(before) && /^[\s)]*$/.test(after);
+}
 
 /** Null when it cannot be told safely, for example an `||` condition or a body without braces. */
 export function findHeldRegion(
@@ -30,9 +48,7 @@ export function findHeldRegion(
   if (code.slice(open, close).includes('||')) {
     return null;
   }
-  const failed =
-    FAILURE_AFTER.test(code.slice(call.end + 1, close)) ||
-    FAILURE_BEFORE.test(code.slice(open + 1, call.start));
+  const failed = takeFailed(code, call, open, close);
   const body = skipSpace(code, close + 1);
   const braced = code[body] === '{' ? blocks.find((block) => block.open === body) : undefined;
 

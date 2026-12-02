@@ -1,5 +1,6 @@
-/** Extracts queue, semaphore, mutex and software timer creation calls. */
+/** Extracts queue, semaphore, mutex and software timer creation calls, FreeRTOS and CMSIS. */
 import { findCalls, type CallSite } from './calls';
+import { evaluateConstant, type MacroTable } from './macros';
 import { readContext } from './returnCheck';
 import { maskSource, type MaskedSource } from './source';
 import { isHandleUsed } from './usage';
@@ -16,6 +17,8 @@ export interface PrimitiveInfo {
   line: number;
   handleVar: string;
   kind: PrimitiveKind;
+  /** The creation API, such as `xQueueCreate` or `osSemaphoreNew`. */
+  createdBy: string;
   /** Queue length, semaphore count or timer period. */
   length: string;
   /** Item size, initial count, mode or timer auto-reload flag. */
@@ -26,6 +29,7 @@ export interface PrimitiveInfo {
 }
 
 type Shape = Pick<PrimitiveInfo, 'kind' | 'length' | 'itemSize'> & { note?: string };
+type ShapeOf = (call: CallSite, macros: MacroTable) => Shape;
 
 const NONE = '—';
 const arg = (call: CallSite, index: number): string => call.args[index] || NONE;
@@ -43,6 +47,11 @@ const counting = (call: CallSite): Shape => ({
   itemSize: arg(call, 1),
   note: `max count ${arg(call, 0)}, initial count ${arg(call, 1)}`,
 });
+/** `osSemaphoreNew(max_count, initial_count, &attr)`: one slot is binary, more is counting. */
+const cmsisSemaphore: ShapeOf = (call, macros) => ({
+  ...counting(call),
+  kind: evaluateConstant(call.args[0] ?? '', macros) === 1 ? 'Binary Semaphore' : 'Counting Semaphore',
+});
 const timer = (call: CallSite): Shape => ({
   kind: 'Software Timer',
   length: arg(call, 1),
@@ -50,9 +59,12 @@ const timer = (call: CallSite): Shape => ({
   note: `callback ${arg(call, 4)}`,
 });
 
-const SHAPES: Record<string, (call: CallSite) => Shape> = {
+const SHAPES: Record<string, ShapeOf> = {
   xQueueCreate: queue,
   xQueueCreateStatic: queue,
+  osMessageQueueNew: queue, // (msg_count, msg_size, &attr)
+  osMutexNew: mutex,
+  osSemaphoreNew: cmsisSemaphore,
   xSemaphoreCreateBinary: binary,
   xSemaphoreCreateBinaryStatic: binary,
   xSemaphoreCreateMutex: mutex,
@@ -63,13 +75,14 @@ const SHAPES: Record<string, (call: CallSite) => Shape> = {
   xTimerCreateStatic: timer,
 };
 
-export function parsePrimitives(source: string): PrimitiveInfo[] {
+/** `macros` tell a binary CMSIS semaphore (max count 1) from a counting one. */
+export function parsePrimitives(source: string, macros: MacroTable = new Map()): PrimitiveInfo[] {
   const masked = maskSource(source);
-  return findCalls(masked, Object.keys(SHAPES)).map((call) => toPrimitive(masked, call));
+  return findCalls(masked, Object.keys(SHAPES)).map((call) => toPrimitive(masked, call, macros));
 }
 
-function toPrimitive(masked: MaskedSource, call: CallSite): PrimitiveInfo {
-  const { note, ...shape } = SHAPES[call.name](call);
+function toPrimitive(masked: MaskedSource, call: CallSite, macros: MacroTable): PrimitiveInfo {
+  const { note, ...shape } = SHAPES[call.name](call, macros);
   const { before, assignedTo, discarded } = readContext(masked.code, call);
   const handle = discarded ? undefined : assignedTo?.replace(/\s*(\.|->)\s*/g, '$1');
 
@@ -77,6 +90,7 @@ function toPrimitive(masked: MaskedSource, call: CallSite): PrimitiveInfo {
     line: call.line,
     handleVar: handle?.replace(/^\./, '') ?? NONE,
     ...shape,
+    createdBy: call.name,
     used: handle
       ? isHandleUsed(masked.references, handle, call)
       : !discarded && isPassedOn(before),

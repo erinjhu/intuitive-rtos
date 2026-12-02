@@ -30,13 +30,14 @@ export function isCSourceFile(fileName: string): boolean {
 
 /** `headers` supply macros and types only; calls are listed from `source` alone. */
 export function parseSource(source: string, headers: readonly string[] = []): ParseResult {
-  const tasks = parseTasks(source);
-  const primitives = parsePrimitives(source);
+  const declarations = collectDeclarations(source, headers);
+  const tasks = parseTasks(source, declarations.macros);
+  const primitives = parsePrimitives(source, declarations.macros);
   return {
     tasks,
     ladder: buildPriorityLadder(tasks),
     primitives,
-    queueRings: buildQueueRings(primitives, collectDeclarations(source, headers)),
+    queueRings: buildQueueRings(primitives, declarations),
     // Semaphore calls need not pair, so they get no suggested fix.
     mutexCalls: classifySemaphores(trackMutexCalls(source), primitives).map((call) =>
       call.unmatched && !call.role ? { ...call, fix: suggestMutexFixes(source, call) } : call,

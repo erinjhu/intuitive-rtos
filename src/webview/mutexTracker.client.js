@@ -71,7 +71,9 @@ function renderMutexTracker(container, calls, onJump, actions, view) {
     view.ignoredKeys,
     view.markedHandles,
   );
-  let emptyText = 'No take or give calls found. Scanned for xSemaphoreTake* and xSemaphoreGive*.';
+  let emptyText =
+    'No take or give calls found. Scanned for xSemaphoreTake*, xSemaphoreGive*, osMutexAcquire, ' +
+    'osMutexRelease, osSemaphoreAcquire and osSemaphoreRelease.';
   if (ignored) {
     emptyText = 'Every mutex call found here is ignored.';
   } else if (semaphores.length) {

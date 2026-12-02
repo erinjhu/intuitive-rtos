@@ -26,19 +26,19 @@ interface Section {
 
 const SECTIONS: Section[] = [
   { id: 'ladder', title: 'Task Priority Ladder', hint: '', toggle: 'Task Priority Ladder' },
-  { id: 'tasks', title: 'Tasks', hint: 'xTaskCreate*', toggle: 'Task Table' },
+  { id: 'tasks', title: 'Tasks', hint: 'xTaskCreate*, osThreadNew', toggle: 'Task Table' },
   {
     id: 'primitives',
     title: 'Kernel Primitives',
-    hint: 'xQueueCreate*, xSemaphoreCreate*, xTimerCreate*',
+    hint: 'xQueueCreate*, xSemaphoreCreate*, xTimerCreate*, osMessageQueueNew, osMutexNew, osSemaphoreNew',
     toggle: 'Kernel Primitives Table',
   },
-  { id: 'rings', title: 'Queue Rings', hint: 'xQueueCreate*', toggle: 'Queue Rings' },
+  { id: 'rings', title: 'Queue Rings', hint: 'xQueueCreate*, osMessageQueueNew', toggle: 'Queue Rings' },
   { id: 'pending', title: 'Pending Fixes', hint: '', toggle: 'Pending Fixes', counted: true },
   {
     id: 'mutexes',
     title: 'Mutex and Semaphore Tracker',
-    hint: 'xSemaphoreTake*, xSemaphoreGive*',
+    hint: 'xSemaphoreTake*, xSemaphoreGive*, osMutex*, osSemaphore*',
     toggle: 'Mutex and Semaphore Tracker',
   },
   { id: 'diagnostics',title: 'ISR / Rule Diagnostics', hint: 'ISR handlers and blocking calls' },

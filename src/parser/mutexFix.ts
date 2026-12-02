@@ -14,9 +14,18 @@ import {
 } from './blocks';
 import { findCalls, type CallSite } from './calls';
 import { findHeldRegion } from './heldRegion';
-import { MUTEX_APIS, mutexNameOf, type MutexCall } from './mutexTracker';
+import { mutexNameOf, type MutexCall } from './mutexTracker';
 import { parsePrimitives } from './primitives';
+import {
+  companionStatements,
+  GIVE_CALL,
+  isCmsisApi,
+  isInterruptFunction,
+  isTakeApi,
+  MUTEX_APIS,
+} from './rtosApi';
 import { maskSource } from './source';
+import { findUserRegions, placeInUserCode, type UserRegion } from './userCode';
 
 export interface FixSuggestion {
   id: string;
@@ -42,6 +51,8 @@ interface Context {
   site: CallSite;
   fn: Block;
   name: string;
+  /** CubeMX `USER CODE` regions. Empty if the file has none. */
+  regions: UserRegion[];
 }
 
 const none = (note: string): FixPlan => ({ suggestions: [], note });
@@ -55,7 +66,7 @@ export function suggestMutexFixes(source: string, target: UnmatchedCall): FixPla
     (call) =>
       call.line === target.line &&
       mutexNameOf(call) === target.mutexName &&
-      call.name.includes('Take') === isTake,
+      isTakeApi(call.name) === isTake,
   );
   if (!site) {
     return none('This call is no longer on that line. Parse the file again.');
@@ -66,9 +77,10 @@ export function suggestMutexFixes(source: string, target: UnmatchedCall): FixPla
     return none('The call is not inside a function, so there is no safe place to insert.');
   }
   const body = code.slice(fn.open, fn.close);
-  if (/(?:_IRQHandler|_ISR)$/.test(fn.name ?? '') || /\w+FromISR\s*\(/.test(body)) {
+  if (isInterruptFunction(fn.name) || /\w+FromISR\s*\(/.test(body)) {
+    const give = isCmsisApi(site.name) ? 'osSemaphoreRelease' : 'xSemaphoreGiveFromISR';
     return isTake
-      ? none('Interrupt handler: give with xSemaphoreGiveFromISR and handle the task wake by hand.')
+      ? none(`Interrupt handler: give with ${give} and handle any task wake by hand.`)
       : none('Interrupt handler: a take would block. Giving from an ISR to signal a task is normal.');
   }
   const signal = parsePrimitives(source).find(
@@ -82,12 +94,14 @@ export function suggestMutexFixes(source: string, target: UnmatchedCall): FixPla
         'often in different functions, so an automatic fix could deadlock.',
     );
   }
-  const context: Context = { source, code, blocks, site, fn, name: target.mutexName };
-  const recursive = site.name.endsWith('Recursive') ? 'Recursive' : '';
+  const regions = findUserRegions(source);
+  const context: Context = { source, code, blocks, site, fn, name: target.mutexName, regions };
+  // The new line uses the same API as the call it completes.
+  const statements = companionStatements(site.name, target.mutexName);
   if (!isTake) {
-    return suggestTake(context, calls, `xSemaphoreTake${recursive}(${target.mutexName}, portMAX_DELAY);`);
+    return suggestTake(context, calls, statements.take);
   }
-  const plan = suggestGive(context, `xSemaphoreGive${recursive}(${target.mutexName});`);
+  const plan = suggestGive(context, statements.give);
   const fromIsr = calls.find(
     (call) => call.name === 'xSemaphoreGiveFromISR' && mutexNameOf(call) === target.mutexName,
   );
@@ -146,7 +160,7 @@ function suggestGive(context: Context, statement: string): FixPlan {
   if (startsLine(code, block.close) && isReachable(code, blocks, block)) {
     const place = block === fn ? fn.name : `${describe(block)} in ${fn.name}`;
     const indent = bodyIndent(context.source, block);
-    add(context, suggestions, `End of ${place}`, block.close, indent, statement);
+    add(context, suggestions, `End of ${place}`, block.close, indent, statement, edgeOf(block, fn));
   }
 
   const note = skipped.length
@@ -161,7 +175,7 @@ function suggestTake(context: Context, calls: CallSite[], statement: string): Fi
   const { source, code, blocks, site, fn, name } = context;
   const earlier = calls.find(
     (call) =>
-      call.name.includes('Take') &&
+      isTakeApi(call.name) &&
       mutexNameOf(call) === name &&
       call.start > fn.open &&
       call.start < site.start,
@@ -184,14 +198,14 @@ function suggestTake(context: Context, calls: CallSite[], statement: string): Fi
     }
     return true;
   };
-  const offer = (where: string, offset: number, indent: string): void => {
+  const offer = (where: string, offset: number, indent: string, edge?: 'start'): void => {
     // The handle may be a local declared after this point.
     const base = /^[&*]*([A-Za-z_]\w*)/.exec(name)?.[1];
     const declared = new RegExp(`\\b\\w+_t\\s*\\**\\s*${base}\\b`).exec(
       code.slice(fn.open, fn.close),
     );
     if (insideLoops(offset) && !(declared && fn.open + declared.index >= offset)) {
-      add(context, suggestions, where, offset, indent, statement);
+      add(context, suggestions, where, offset, indent, statement, edge);
     }
   };
 
@@ -210,7 +224,7 @@ function suggestTake(context: Context, calls: CallSite[], statement: string): Fi
   const next = code.indexOf('\n', fn.open) + 1;
   const braceEndsLine = next > 0 && code.slice(fn.open + 1, next).trim() === '';
   if (braceEndsLine && !/\breturn\b/.test(code.slice(fn.open, site.start))) {
-    offer(`Start of ${fn.name}`, next, bodyIndent(source, fn));
+    offer(`Start of ${fn.name}`, next, bodyIndent(source, fn), 'start');
   }
   return suggestions.length ? { suggestions } : none('No safe single-line insertion was found.');
 }
@@ -222,8 +236,14 @@ function add(
   offset: number,
   indent: string,
   statement: string,
+  edge?: 'start' | 'end',
 ): void {
-  const targetLine = lineOf(context.code, offset);
+  // CubeMX drops anything outside its `USER CODE` regions when it regenerates the file.
+  const placed = placeInUserCode(context.regions, context.code, offset, context.fn, edge);
+  if (placed === null) {
+    return;
+  }
+  const targetLine = lineOf(context.code, placed);
   if (suggestions.some((fix) => fix.targetLine === targetLine)) {
     return;
   }
@@ -234,6 +254,8 @@ function add(
     insertText: `${indent}${statement}\n`,
   });
 }
+
+const edgeOf = (block: Block, fn: Block): 'end' | undefined => (block === fn ? 'end' : undefined);
 
 const describe = (block: Block): string =>
   block.kind === 'other' ? 'block' : block.kind === 'loop' ? 'loop' : `${block.kind} block`;
@@ -259,7 +281,7 @@ function leavesTake(blocks: Block[], offset: number, keyword: string, take: numb
 function followsGive(code: string, offset: number, name: string): boolean {
   const before = code.slice(0, offset).replace(/\s+/g, '');
   const handle = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`xSemaphoreGive\\w*\\(${handle}(?:,[^;()]*)?\\);$`).test(before.slice(-300));
+  return new RegExp(`${GIVE_CALL}\\(${handle}(?:,[^;()]*)?\\);$`).test(before.slice(-300));
 }
 
 /** False when control cannot reach the closing brace: after a jump or an endless loop. */

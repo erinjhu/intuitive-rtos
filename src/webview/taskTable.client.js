@@ -4,7 +4,20 @@ const TASK_COLUMNS = [
   { title: 'Kind', value: (task) => task.kind },
   { title: 'Entry Function', value: (task) => task.functionName },
   { title: 'Task Name', value: (task) => task.taskName },
-  { title: 'Stack Depth', value: (task) => task.stackDepth },
+  {
+    title: 'Stack Depth',
+    // FreeRTOS counts words and CMSIS-RTOS v2 counts bytes, so the unit is always shown.
+    value: (task) =>
+      task.stackDepth === '—' || task.stackUnit === undefined
+        ? task.stackDepth
+        : task.stackDepth + ' ' + task.stackUnit,
+    tooltip: (task) =>
+      task.stackBytes === null
+        ? 'Size could not be resolved'
+        : task.stackBytes +
+          ' bytes' +
+          (task.stackUnit === 'words' ? ' (assumes 4-byte words)' : ''),
+  },
   { title: 'Priority', value: (task) => task.priority },
   { title: 'Handle', value: (task) => task.handleVar },
   {
@@ -29,7 +42,7 @@ function renderTaskTable(container, tasks, onJump) {
     createTable(
       TASK_COLUMNS,
       tasks,
-      'No task creation calls found. Scanned for xTaskCreate and xTaskCreateStatic.',
+      'No task creation calls found. Scanned for xTaskCreate, xTaskCreateStatic and osThreadNew.',
       onJump,
     ),
   );

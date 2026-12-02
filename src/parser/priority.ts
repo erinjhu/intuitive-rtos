@@ -1,4 +1,5 @@
 /** Evaluates task priority expressions and ranks tasks. No `eval`, no preprocessor. */
+import { cmsisPriority } from './cmsisPriority';
 import type { TaskInfo } from './tasks';
 
 export interface LadderEntry {
@@ -25,7 +26,7 @@ const TOKEN = /\s*(?:(0[xX][\da-fA-F]+|\d+)[uUlL]*(?!\w)|([A-Za-z_]\w*)|([()+-])
 const CAST = /\(\s*(?:\w+_t|\w+Type)\s*\)/g;
 
 /**
- * Handles integers, `tskIDLE_PRIORITY`, `+`, `-` and parentheses.
+ * Handles integers, `tskIDLE_PRIORITY`, CMSIS `osPriority*` names, `+`, `-` and parentheses.
  * Returns null for anything else, including other macros and negative results.
  */
 export function evaluatePriority(priorityExpr: string): number | null {
@@ -79,10 +80,11 @@ function tokenize(expression: string): (number | string)[] | null {
       }
       tokens.push(octal ? parseInt(integer, 8) : Number(integer));
     } else if (identifier !== undefined) {
-      if (identifier !== 'tskIDLE_PRIORITY') {
+      const level = identifier === 'tskIDLE_PRIORITY' ? 0 : cmsisPriority(identifier);
+      if (level === null) {
         return null;
       }
-      tokens.push(0);
+      tokens.push(level);
     } else {
       tokens.push(operator);
     }

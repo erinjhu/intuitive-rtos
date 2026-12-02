@@ -38,6 +38,12 @@ export function readContext(code: string, call: CallSite): Context {
   return { discarded, before, after, assignedTo };
 }
 
+/** The variable that receives the call's result, with spaces around `.` and `->` removed. */
+export function assignedHandle(code: string, call: CallSite): string | undefined {
+  const { discarded, assignedTo } = readContext(code, call);
+  return discarded ? undefined : assignedTo?.replace(/\s*(\.|->)\s*/g, '$1').replace(/^\./, '');
+}
+
 /** `xTaskCreate`: any use of the returned status counts; a bare statement does not. */
 export function isDynamicResultChecked(code: string, call: CallSite): boolean {
   const { discarded, before, after, assignedTo } = readContext(code, call);

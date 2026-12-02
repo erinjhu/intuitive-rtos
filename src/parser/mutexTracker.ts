@@ -1,12 +1,16 @@
-/** Lists semaphore/mutex take and give calls and pairs them per handle, in source order. */
+/**
+ * Lists semaphore/mutex take and give calls, from FreeRTOS and CMSIS-RTOS v2, and pairs them
+ * per handle in source order.
+ */
 import { enclosingFunction, findBlocks, innermostBlock, isWithin, type Block } from './blocks';
 import { findCalls, type CallSite } from './calls';
 import type { FixPlan } from './mutexFix';
 import { findHeldRegion } from './heldRegion';
 import { mutexCallKeys } from './mutexIgnore';
+import { MUTEX_APIS, operationOf, STATUS_BY_API, type MutexStatus } from './rtosApi';
 import { maskSource } from './source';
 
-export type MutexStatus = 'Taken' | 'Given';
+export { MUTEX_APIS, type MutexStatus };
 
 export interface MutexCall {
   /** Sequential call index, from 0, in source order. */
@@ -20,7 +24,7 @@ export interface MutexCall {
   /** Name of the function containing the call, or `<file scope>`. */
   enclosingFunction: string;
   status: MutexStatus;
-  /** The API without its `xSemaphore` prefix, such as `GiveFromISR`. */
+  /** The API without its prefix, such as `GiveFromISR` or `Acquire`. */
   operation: string;
   /** Set when the handle is detected as a semaphore, such as `Binary` or `ISR Signaled`. */
   role?: string;
@@ -30,17 +34,6 @@ export interface MutexCall {
   /** Suggested edits, for unmatched calls. */
   fix?: FixPlan;
 }
-
-const STATUS_BY_API: Record<string, MutexStatus> = {
-  xSemaphoreTake: 'Taken',
-  xSemaphoreTakeRecursive: 'Taken',
-  xSemaphoreTakeFromISR: 'Taken',
-  xSemaphoreGive: 'Given',
-  xSemaphoreGiveRecursive: 'Given',
-  xSemaphoreGiveFromISR: 'Given',
-};
-
-export const MUTEX_APIS = Object.keys(STATUS_BY_API);
 
 export const mutexNameOf = (call: CallSite): string => (call.args[0] ?? '').replace(/\s+/g, '');
 
@@ -56,7 +49,7 @@ export function trackMutexCalls(source: string): MutexCall[] {
     enclosingFunction:
       enclosingFunction(innermostBlock(blocks, site.start))?.name ?? '<file scope>',
     status: STATUS_BY_API[site.name],
-    operation: site.name.replace('xSemaphore', ''),
+    operation: operationOf(site.name),
     pairId: null,
     unmatched: true,
   }));

@@ -30,7 +30,8 @@ function renderPrimitivesTable(container, primitives, onJump) {
       PRIMITIVE_COLUMNS,
       primitives,
       'No kernel primitives found. Scanned for xQueueCreate*, xSemaphoreCreate' +
-        '{Binary, Mutex, Counting}* and xTimerCreate*.',
+        '{Binary, Mutex, Counting}*, xTimerCreate*, osMessageQueueNew, osMutexNew and ' +
+        'osSemaphoreNew.',
       onJump,
     ),
   );
