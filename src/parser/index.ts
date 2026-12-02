@@ -1,5 +1,6 @@
 /** Pure static-parser entry point. Must not import `vscode`. */
 import { collectDeclarations } from './declarations';
+import { estimateMemory, type MemoryEstimate } from './memoryEstimator';
 import { suggestMutexFixes } from './mutexFix';
 import { trackMutexCalls, type MutexCall } from './mutexTracker';
 import { parsePrimitives, type PrimitiveInfo } from './primitives';
@@ -12,6 +13,8 @@ export { evaluatePriority } from './priority';
 export type { PrimitiveInfo, PrimitiveKind } from './primitives';
 export type { MutexCall, MutexStatus } from './mutexTracker';
 export type { FixPlan, FixSuggestion } from './mutexFix';
+export { HEAP_NOT_DETECTED } from './memoryEstimator';
+export type { MemoryEstimate } from './memoryEstimator';
 export type { LadderEntry, PriorityLadder } from './priority';
 export type { QueueRing, SizeSource } from './queueRings';
 export type { TaskInfo, TaskKind } from './tasks';
@@ -22,22 +25,35 @@ export interface ParseResult {
   primitives: PrimitiveInfo[];
   queueRings: QueueRing[];
   mutexCalls: MutexCall[];
+  memory: MemoryEstimate;
 }
 
 export function isCSourceFile(fileName: string): boolean {
   return /\.c$/i.test(fileName);
 }
 
-/** `headers` supply macros and types only; calls are listed from `source` alone. */
-export function parseSource(source: string, headers: readonly string[] = []): ParseResult {
-  const declarations = collectDeclarations(source, headers);
+/**
+ * `headers` supply macros and types only; calls are listed from `source` alone.
+ * `freeRtosConfig` is the text of a local `FreeRTOSConfig.h`, used the same way.
+ */
+export function parseSource(
+  source: string,
+  headers: readonly string[] = [],
+  freeRtosConfig?: string,
+): ParseResult {
+  const declarations = collectDeclarations(
+    source,
+    freeRtosConfig === undefined ? headers : [freeRtosConfig, ...headers],
+  );
   const tasks = parseTasks(source, declarations.macros);
   const primitives = parsePrimitives(source, declarations.macros);
+  const queueRings = buildQueueRings(primitives, declarations);
   return {
     tasks,
     ladder: buildPriorityLadder(tasks),
     primitives,
-    queueRings: buildQueueRings(primitives, declarations),
+    queueRings,
+    memory: estimateMemory(tasks, queueRings, declarations),
     // Semaphore calls need not pair, so they get no suggested fix.
     mutexCalls: classifySemaphores(trackMutexCalls(source), primitives).map((call) =>
       call.unmatched && !call.role ? { ...call, fix: suggestMutexFixes(source, call) } : call,

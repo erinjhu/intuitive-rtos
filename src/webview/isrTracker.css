@@ -1,0 +1,34 @@
+.isr-sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.isr-site {
+  padding: 1px 6px;
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 3px;
+  color: var(--vscode-textLink-foreground);
+  background: var(--vscode-editorWidget-background);
+  font: inherit;
+  cursor: pointer;
+}
+
+.isr-site:hover,
+.isr-site:focus-visible {
+  color: var(--vscode-textLink-activeForeground);
+  background: var(--vscode-list-hoverBackground);
+}
+
+.isr-none {
+  color: var(--vscode-descriptionForeground);
+  font-style: italic;
+}
+
+.isr-calls code {
+  margin-right: 8px;
+}
+
+.isr-calls code.warning {
+  color: var(--vscode-editorWarning-foreground);
+}

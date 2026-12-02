@@ -26,7 +26,7 @@ export interface TaskInfo {
 export const TASK_APIS = ['xTaskCreate', 'xTaskCreateStatic', 'osThreadNew'] as const;
 
 const NONE = '—';
-const WORD_BYTES = 4;
+export const STACK_WORD_BYTES = 4;
 /** Used when the attribute struct has no `.priority`, or is NULL. */
 const CMSIS_DEFAULT_PRIORITY = 'osPriorityNormal';
 const LEADING_CAST = /^\(\s*(?:void|\w+_t|\w+Type)\s*\**\s*\)\s*/;
@@ -98,7 +98,7 @@ function stackSize(
   macros: MacroTable,
 ): Pick<TaskInfo, 'stackUnit' | 'stackBytes'> {
   const value = stack ? evaluateConstant(stack, macros) : null;
-  const stackBytes = value === null || value <= 0 ? null : value * (stackUnit === 'words' ? WORD_BYTES : 1);
+  const stackBytes = value === null || value <= 0 ? null : value * (stackUnit === 'words' ? STACK_WORD_BYTES : 1);
   return { stackUnit, stackBytes };
 }
 

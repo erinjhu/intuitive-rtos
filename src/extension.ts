@@ -2,6 +2,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { revealLine } from './editorNavigation';
+import { readFreeRtosConfig } from './configLookup';
 import { readLocalHeaders } from './headers';
 import type { HostToWebview, InsertMutexFix, WebviewToHost } from './messages';
 import { applyMutexFix, warnStale } from './mutexFixEdit';
@@ -159,6 +160,7 @@ async function parseTarget(session: Session): Promise<void> {
     return;
   }
   const headers = await readLocalHeaders(document);
+  const config = await readFreeRtosConfig(document);
   // The target may have changed while headers were being read.
   if (tracker.document !== document) {
     return;
@@ -169,7 +171,7 @@ async function parseTarget(session: Session): Promise<void> {
   post({
     command: 'parseResult',
     fileName: path.basename(document.fileName),
-    result: parseSource(document.getText(), headers),
+    result: parseSource(document.getText(), headers, config),
   });
 }
 

@@ -1,0 +1,44 @@
+.memory-card {
+  padding: 8px 12px;
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 4px;
+  background: var(--vscode-editorWidget-background);
+}
+
+.memory-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  margin: 4px 0;
+}
+
+.memory-row > span:first-child {
+  min-width: 14em;
+}
+
+.meter {
+  height: 10px;
+  margin: 8px 0;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--vscode-input-background);
+}
+
+.meter-fill {
+  height: 100%;
+  background: var(--vscode-progressBar-background);
+}
+
+.meter.warn .meter-fill {
+  background: var(--vscode-editorWarning-foreground);
+}
+
+.meter.over .meter-fill {
+  background: var(--vscode-editorError-foreground);
+}
+
+.over-budget {
+  display: inline-block;
+  color: var(--vscode-errorForeground);
+}

@@ -16,5 +16,18 @@ test('parseSource returns nothing for empty input', () => {
     primitives: [],
     queueRings: [],
     mutexCalls: [],
+    memory: {
+      stackTypeBytes: 4,
+      stackTypeAssumed: true,
+      taskStackBytes: 0,
+      queueStorageBytes: 0,
+      totalEstimatedBytes: 0,
+      tasks: { resolved: 0, unresolved: 0 },
+      queues: { resolved: 0, unresolved: 0 },
+      configTotalHeapSize: null,
+      remainingBytes: null,
+      percentUsed: null,
+      overBudget: false,
+    },
   });
 });

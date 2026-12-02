@@ -3,6 +3,8 @@ import { randomBytes } from 'node:crypto';
 import domScript from './dom.client.js';
 import script from './main.client.js';
 import fixMenuScript from './mutexFixMenu.client.js';
+import memoryScript from './memoryEstimator.client.js';
+import memoryStyles from './memoryEstimator.css';
 import mutexStyles from './mutexTracker.css';
 import mutexScript from './mutexTracker.client.js';
 import pendingStyles from './pendingFixes.css';
@@ -34,6 +36,12 @@ const SECTIONS: Section[] = [
     toggle: 'Kernel Primitives Table',
   },
   { id: 'rings', title: 'Queue Rings', hint: 'xQueueCreate*, osMessageQueueNew', toggle: 'Queue Rings' },
+  {
+    id: 'memory',
+    title: 'Heap / RAM Estimator',
+    hint: 'task stacks + queue buffers vs configTOTAL_HEAP_SIZE',
+    toggle: 'Heap / RAM Estimator',
+  },
   { id: 'pending', title: 'Pending Fixes', hint: '', toggle: 'Pending Fixes', counted: true },
   {
     id: 'mutexes',
@@ -70,7 +78,7 @@ export function getWebviewHtml(cspSource: string): string {
   const nonce = randomBytes(16).toString('base64');
   const csp = `default-src 'none'; style-src ${cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';`;
   // Order matters: helpers and renderers are defined before the entry script runs.
-  const renderers = [ladderScript, taskTableScript, primitivesScript, ringsScript];
+  const renderers = [ladderScript, taskTableScript, primitivesScript, ringsScript, memoryScript];
   const trackers = [fixMenuScript, mutexScript, semaphoreScript, pendingScript];
   const scripts = [domScript, ...renderers, ...trackers, script].join('');
 
@@ -81,7 +89,7 @@ export function getWebviewHtml(cspSource: string): string {
   <meta http-equiv="Content-Security-Policy" content="${csp}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FreeRTOS Inspector</title>
-  <style>${styles}${mutexStyles}${pendingStyles}</style>
+  <style>${styles}${mutexStyles}${pendingStyles}${memoryStyles}</style>
 </head>
 <body>
   <header>

@@ -22,7 +22,7 @@ test('Webview references no external resources', () => {
 
 test('Webview renders the parse button and placeholder sections', () => {
   assert.match(html, />parse code<\/button>/);
-  for (const id of ['ladder', 'tasks', 'primitives', 'rings', 'pending', 'mutexes']) {
+  for (const id of ['ladder', 'tasks', 'primitives', 'rings', 'memory', 'pending', 'mutexes']) {
     assert.ok(html.includes(`<section id="${id}" hidden>`));
   }
   assert.ok(html.includes('<section id="diagnostics">'));
@@ -38,6 +38,7 @@ test('Webview has one toggle per component, off by default, and no target line',
       ['tasks', 'Task Table'],
       ['primitives', 'Kernel Primitives Table'],
       ['rings', 'Queue Rings'],
+      ['memory', 'Heap / RAM Estimator'],
       ['pending', 'Pending Fixes'],
       ['mutexes', 'Mutex and Semaphore Tracker'],
     ],
