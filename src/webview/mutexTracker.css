@@ -117,6 +117,12 @@ button.fix-option:focus-visible {
   background: var(--vscode-menu-selectionBackground, var(--vscode-list-hoverBackground));
 }
 
+/* The fix being previewed. The tick in its label keeps colour from being the only cue. */
+button.fix-option[aria-current='true'] {
+  font-weight: 600;
+  background: var(--vscode-list-inactiveSelectionBackground, transparent);
+}
+
 .fix-note {
   margin: 4px 8px;
   color: var(--vscode-descriptionForeground);

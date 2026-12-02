@@ -19,12 +19,13 @@ export class PreviewState {
   }
 
   /**
-   * Drops any preview and starts a new one. The returned function activates it, unless a
-   * later `begin` or `clear` came first (for example while the editor was still opening).
+   * Starts a new preview. The returned function activates it, unless a later `begin` or
+   * `clear` came first (for example while the editor was still opening). A preview that is
+   * already showing stays until the new one replaces it, so switching between fixes never
+   * reports "no preview" in between.
    */
   begin(preview: FixPreview): () => boolean {
-    this.clear();
-    const generation = this.generation;
+    const generation = ++this.generation;
     return () => {
       if (generation !== this.generation) {
         return false;

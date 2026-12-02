@@ -47,8 +47,26 @@ function createFixControls(item, activeRowId, actions) {
       }),
       ignore,
       mark,
-      createElement('p', chosen.label, 'fix-note'),
     );
+    if (suggestions.length > 1) {
+      // The choices stay open, with the previewed one ticked, so another can be tried.
+      suggestions.forEach((suggestion, index) => {
+        const current =
+          suggestion.targetLine === chosen.targetLine &&
+          suggestion.insertText === chosen.insertText;
+        const text = (current ? '✓ ' : '') + suggestion.label;
+        const option = createButton(text, 'fix-option', () => choose(suggestion));
+        option.setAttribute('data-option', String(index));
+        if (current) {
+          option.setAttribute('aria-current', 'true');
+        }
+        menu.append(option);
+      });
+      menu.hidden = false;
+      root.append(menu);
+    } else {
+      root.append(createElement('p', chosen.label, 'fix-note'));
+    }
     // Warnings must be visible at the moment of deciding.
     if (note) {
       root.append(createElement('p', note, 'fix-note warning'));

@@ -22,7 +22,19 @@ test('activates, replaces and clears a preview, reporting each change', () => {
   state.clear();
   state.clear();
   assert.equal(state.active, null);
-  assert.deepEqual(changes, [1, null, 2, null]);
+  // Replacing goes straight from 1 to 2, without a "no preview" in between.
+  assert.deepEqual(changes, [1, 2, null]);
+});
+
+test('keeps the showing preview until its replacement activates', () => {
+  const { state, changes } = create();
+  state.begin(preview(1))();
+  const next = state.begin({ ...preview(1), targetLine: 9 });
+  assert.equal(state.active?.targetLine, 8);
+  assert.equal(state.isShowing(preview(1)), true);
+  assert.equal(next(), true);
+  assert.equal(state.active?.targetLine, 9);
+  assert.deepEqual(changes, [1, 1]);
 });
 
 test('ignores a preview that was cancelled or superseded before it activated', () => {

@@ -86,11 +86,16 @@
 
   /** Redraws the table for a new preview state, keeping keyboard focus on the row's controls. */
   function showPreviewState(rowId) {
-    const focused = document.activeElement?.closest?.('.fix')?.getAttribute('data-row');
+    const active = document.activeElement;
+    const focused = active?.closest?.('.fix')?.getAttribute('data-row');
+    // A fix choice keeps focus on itself, so the keyboard can step through the options.
+    const option = active?.getAttribute?.('data-option');
     activeRowId = rowId;
     renderMutexes();
     if (focused !== undefined) {
-      findFixControls(focused)?.querySelector('button')?.focus();
+      const controls = findFixControls(focused);
+      const target = option ? controls?.querySelector('[data-option="' + option + '"]') : null;
+      (target ?? controls?.querySelector('button'))?.focus();
     }
   }
 

@@ -70,6 +70,9 @@ export class MutexPreview implements vscode.Disposable {
     if (document.version !== version || !activate()) {
       return true;
     }
+    if (this.editor && this.editor !== editor) {
+      this.editor.setDecorations(this.decoration, []); // The preview being replaced.
+    }
     this.editor = editor;
     this.decorate(editor, preview);
     return true;
