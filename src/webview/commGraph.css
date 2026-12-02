@@ -1,0 +1,162 @@
+.comm-scroll {
+  overflow-x: auto;
+}
+
+svg.comm-graph {
+  max-width: 100%;
+  height: auto;
+  font-family: var(--vscode-font-family);
+  font-size: 12px;
+}
+
+.comm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 6px 0;
+  color: var(--vscode-descriptionForeground);
+}
+
+/*
+ * One colour for each kind of arrow. The legend swatch, the line and its arrowhead all read
+ * --verb-color, so they cannot disagree. Queues: Write is blue and Read is green. Semaphores
+ * and mutexes: Give is magenta and Take is yellow. An ISR trigger is orange and dashed.
+ */
+.legend-write,
+.edge-write,
+.arrow-write {
+  --verb-color: var(--vscode-charts-blue);
+}
+
+.legend-read,
+.edge-read,
+.arrow-read {
+  --verb-color: var(--vscode-charts-green);
+}
+
+.legend-give,
+.edge-give,
+.arrow-give {
+  --verb-color: var(--vscode-terminal-ansiMagenta, var(--vscode-charts-purple));
+}
+
+.legend-take,
+.edge-take,
+.arrow-take {
+  --verb-color: var(--vscode-charts-yellow);
+}
+
+.legend-trigger,
+.edge-trigger,
+.arrow-trigger {
+  --verb-color: var(--vscode-charts-orange);
+}
+
+.legend-line {
+  display: inline-block;
+  width: 26px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 3px solid var(--verb-color);
+}
+
+.legend-trigger {
+  border-top-style: dashed;
+}
+
+/* Nodes: a kind has its own outline colour and shape, so neither is the only cue. */
+.graph-node,
+.graph-edge {
+  cursor: pointer;
+  outline: none;
+}
+
+.graph-node .shape {
+  fill: var(--vscode-editorWidget-background);
+  stroke: var(--vscode-panel-border);
+  stroke-width: 1.5;
+}
+
+.node-task .shape {
+  stroke: var(--vscode-charts-blue);
+}
+
+.node-isr .shape {
+  stroke: var(--vscode-charts-orange);
+}
+
+.node-queue .shape {
+  stroke: var(--vscode-charts-purple);
+}
+
+.node-semaphore .shape {
+  stroke: var(--vscode-charts-yellow);
+}
+
+.node-mutex .shape {
+  stroke: var(--vscode-charts-red);
+  stroke-width: 2.5;
+}
+
+.task-bar {
+  fill: var(--vscode-charts-blue);
+}
+
+.node-label {
+  fill: var(--vscode-foreground);
+  font-weight: 600;
+}
+
+.node-detail {
+  fill: var(--vscode-descriptionForeground);
+  font-size: 11px;
+}
+
+/* Arrows. */
+.edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+}
+
+.edge-line {
+  fill: none;
+  stroke: var(--verb-color);
+  stroke-width: 2;
+}
+
+.edge-trigger .edge-line {
+  stroke-dasharray: 6 4;
+}
+
+.arrow {
+  fill: var(--verb-color);
+  stroke: var(--verb-color);
+}
+
+.edge-label {
+  fill: var(--vscode-foreground);
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: var(--vscode-editor-background);
+  stroke-width: 3px;
+}
+
+/* Hover and keyboard focus. */
+.comm-graph.has-focus .dim {
+  opacity: 0.15;
+}
+
+.graph-edge.active .edge-line {
+  stroke-width: 3.5;
+}
+
+.graph-node.active .shape {
+  stroke-width: 3;
+}
+
+.graph-node:focus-visible .shape,
+.graph-edge:focus-visible .edge-line {
+  stroke: var(--vscode-focusBorder);
+}

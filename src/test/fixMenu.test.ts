@@ -2,38 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import domScript from '../webview/dom.client.js';
 import menuScript from '../webview/mutexFixMenu.client.js';
-
-/** The smallest element that the fix controls need. */
-class Element {
-  children: Element[] = [];
-  attributes = new Map<string, string>();
-  listeners = new Map<string, (event: object) => void>();
-  hidden = false;
-  className = '';
-  textContent = '';
-  title = '';
-  type = '';
-  constructor(readonly tag: string) {}
-  append(...nodes: Element[]): void {
-    this.children.push(...nodes);
-  }
-  setAttribute(name: string, value: string): void {
-    this.attributes.set(name, value);
-  }
-  toggleAttribute(): void {}
-  addEventListener(type: string, listener: (event: object) => void): void {
-    this.listeners.set(type, listener);
-  }
-  click(): void {
-    this.listeners.get('click')?.({ target: this });
-  }
-  all(): Element[] {
-    return this.children.flatMap((child) => [child, ...child.all()]);
-  }
-  buttons(): Element[] {
-    return this.all().filter((node) => node.tag === 'button');
-  }
-}
+import { FakeElement as Element, fakeDocument } from './fakeDom';
 
 interface Suggestion {
   label: string;
@@ -44,7 +13,7 @@ interface Suggestion {
 const { createFixControls } = new Function(
   'document',
   `${domScript}\n${menuScript}\nreturn { createFixControls };`,
-)({ createElement: (tag: string) => new Element(tag), querySelectorAll: () => [] }) as {
+)(fakeDocument) as {
   createFixControls(item: object, activeRowId: number | null, actions: object): Element;
 };
 

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { parseSource, type MutexCall } from '../parser';
 import { SemaphoreMarks } from '../parser/semaphores';
 import trackerScript from '../webview/mutexTracker.client.js';
+import semaphoreScript from '../webview/semaphoreTable.client.js';
 
 interface Summary {
   visible: MutexCall[];
@@ -128,4 +129,43 @@ test('an ignored call counts as a semaphore, not as ignored, once its handle is 
   const after = summarize(calls, [calls[0].key], ['event']);
   assert.deepEqual([before.ignored, before.semaphores.length], [1, 0]);
   assert.deepEqual([after.ignored, after.semaphores.length], [0, 1]);
+});
+
+test('the Semaphores table shows Give or Take, with the call when it says more', () => {
+  const columns = new Function(`${trackerScript}\n${semaphoreScript}\nreturn SEMAPHORE_COLUMNS;`)() as {
+    title: string;
+    value(item: object): string;
+  }[];
+  const direction = columns.find((column) => column.title === 'Direction / Status');
+  assert.ok(direction);
+
+  const source = `void vTask(void *p)
+{
+    xSemaphoreTake(a, 1);
+    xSemaphoreGive(a);
+    xSemaphoreGiveFromISR(a, &w);
+    xSemaphoreTakeFromISR(a, &w);
+    osSemaphoreAcquire(b, 1);
+    osSemaphoreRelease(b);
+    osMutexAcquire(c, 1);
+    osMutexRelease(c);
+}`;
+  assert.deepEqual(
+    parseSource(source).mutexCalls.map((call) => direction.value(call)),
+    [
+      'Take',
+      'Give',
+      'GiveFromISR',
+      'TakeFromISR',
+      'Take (Acquire)',
+      'Give (Release)',
+      'Take (Acquire)',
+      'Give (Release)',
+    ],
+  );
+  // Only the direction column changed: the tracker's own badges are the same as before.
+  assert.deepEqual(
+    [...new Set(parseSource(source).mutexCalls.map((call) => call.status))].sort(),
+    ['Given', 'Taken'],
+  );
 });

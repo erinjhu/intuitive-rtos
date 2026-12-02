@@ -1,5 +1,10 @@
 /** Builds the self-contained Webview document. No external resources of any kind. */
 import { randomBytes } from 'node:crypto';
+import commScript from './commGraph.client.js';
+import commLayoutScript from './commGraphLayout.client.js';
+import commStyles from './commGraph.css';
+import isrScript from './isrTracker.client.js';
+import isrStyles from './isrTracker.css';
 import domScript from './dom.client.js';
 import script from './main.client.js';
 import fixMenuScript from './mutexFixMenu.client.js';
@@ -37,10 +42,22 @@ const SECTIONS: Section[] = [
   },
   { id: 'rings', title: 'Queue Rings', hint: 'xQueueCreate*, osMessageQueueNew', toggle: 'Queue Rings' },
   {
+    id: 'comm',
+    title: 'Communication Graph',
+    hint: 'tasks, ISRs, queues, semaphores, mutexes',
+    toggle: 'Communication Graph',
+  },
+  {
     id: 'memory',
     title: 'Heap / RAM Estimator',
     hint: 'task stacks + queue buffers vs configTOTAL_HEAP_SIZE',
     toggle: 'Heap / RAM Estimator',
+  },
+  {
+    id: 'isrs',
+    title: 'ISR Tracker',
+    hint: '*_IRQHandler, *_ISR, HAL_*Callback, *FromISR',
+    toggle: 'ISR Tracker',
   },
   { id: 'pending', title: 'Pending Fixes', hint: '', toggle: 'Pending Fixes', counted: true },
   {
@@ -80,7 +97,8 @@ export function getWebviewHtml(cspSource: string): string {
   // Order matters: helpers and renderers are defined before the entry script runs.
   const renderers = [ladderScript, taskTableScript, primitivesScript, ringsScript, memoryScript];
   const trackers = [fixMenuScript, mutexScript, semaphoreScript, pendingScript];
-  const scripts = [domScript, ...renderers, ...trackers, script].join('');
+  const graph = [commLayoutScript, commScript, isrScript]; // Uses createSvg from the queue rings script.
+  const scripts = [domScript, ...renderers, ...trackers, ...graph, script].join('');
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -89,7 +107,7 @@ export function getWebviewHtml(cspSource: string): string {
   <meta http-equiv="Content-Security-Policy" content="${csp}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FreeRTOS Inspector</title>
-  <style>${styles}${mutexStyles}${pendingStyles}${memoryStyles}</style>
+  <style>${styles}${mutexStyles}${pendingStyles}${memoryStyles}${commStyles}${isrStyles}</style>
 </head>
 <body>
   <header>

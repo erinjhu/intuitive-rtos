@@ -16,6 +16,8 @@ test('parseSource returns nothing for empty input', () => {
     primitives: [],
     queueRings: [],
     mutexCalls: [],
+    commGraph: { nodes: [], edges: [] },
+    isrs: [],
     memory: {
       stackTypeBytes: 4,
       stackTypeAssumed: true,

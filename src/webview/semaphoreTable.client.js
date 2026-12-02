@@ -4,7 +4,14 @@ const SEMAPHORE_COLUMNS = [
   { title: 'Handle', value: (item) => item.mutexName },
   { title: 'Line #', value: (item) => String(item.line) },
   { title: 'Kind / Role', value: (item) => item.role ?? 'Marked' },
-  { title: 'Direction / Status', value: (item) => item.operation },
+  {
+    title: 'Direction / Status',
+    // Give or Take, as in the graph. The call is added when it says more, as `Release` or `Acquire`.
+    value: (item) => {
+      const word = item.status === 'Given' ? 'Give' : 'Take';
+      return item.operation.startsWith(word) ? item.operation : word + ' (' + item.operation + ')';
+    },
+  },
 ];
 
 /** Returns the heading, summary and table. `calls` holds only semaphore calls. */

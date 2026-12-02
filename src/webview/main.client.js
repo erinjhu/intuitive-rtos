@@ -8,6 +8,8 @@
   const primitiveContent = document.getElementById('primitives-content');
   const ringContent = document.getElementById('rings-content');
   const memoryContent = document.getElementById('memory-content');
+  const isrContent = document.getElementById('isrs-content');
+  const commContent = document.getElementById('comm-content');
   const mutexContent = document.getElementById('mutexes-content');
   const pendingContent = document.getElementById('pending-content');
   const pendingCount = document.getElementById('pending-count');
@@ -16,6 +18,8 @@
   const empty = { error: '', tasks: null, ladder: null, primitives: null, queueRings: null };
   empty.mutexCalls = null;
   empty.memory = null;
+  empty.commGraph = null;
+  empty.isrs = null;
   // Owned by the extension host, which resends it on `ready`.
   let activeRowId = null;
   let ignoredKeys = [];
@@ -117,7 +121,9 @@
     renderTaskTable(taskContent, state.tasks, jumpToLine);
     renderPrimitivesTable(primitiveContent, state.primitives, jumpToLine);
     renderQueueRings(ringContent, state.queueRings, jumpToLine);
+    renderCommGraph(commContent, state.commGraph, jumpToLine);
     renderMemoryEstimator(memoryContent, state.memory);
+    renderIsrTracker(isrContent, state.isrs, jumpToLine);
     renderMutexes();
   }
 
@@ -197,7 +203,9 @@
           primitives: message.result.primitives,
           queueRings: message.result.queueRings,
           mutexCalls: message.result.mutexCalls,
+          commGraph: message.result.commGraph,
           memory: message.result.memory,
+          isrs: message.result.isrs,
         });
         if (parseRequested) {
           parseRequested = false;
