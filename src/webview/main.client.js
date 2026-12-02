@@ -119,7 +119,27 @@
     render();
   }
 
+  const PARSE_LABEL = button.textContent;
+  const PARSED_LABEL = '✓ code parsed';
+  const PARSED_MS = 3000;
+  // Only a parse the user asked for confirms; one after Insert Fix does not.
+  let parseRequested = false;
+  let parsedTimer;
+
+  function resetParseButton() {
+    clearTimeout(parsedTimer);
+    button.textContent = PARSE_LABEL;
+  }
+
+  function confirmParsed() {
+    clearTimeout(parsedTimer);
+    button.textContent = PARSED_LABEL;
+    parsedTimer = setTimeout(resetParseButton, PARSED_MS);
+  }
+
   button.addEventListener('click', () => {
+    parseRequested = true;
+    resetParseButton();
     vscode.postMessage({ command: 'parseCode' });
   });
 
@@ -141,6 +161,8 @@
         // A different target makes the previous result stale.
         if (message.targetId !== state.targetId || message.fileName !== state.fileName) {
           focusedRowId = null;
+          parseRequested = false;
+          resetParseButton();
           update(
             Object.assign({ fileName: message.fileName, targetId: message.targetId }, empty),
           );
@@ -168,9 +190,15 @@
           queueRings: message.result.queueRings,
           mutexCalls: message.result.mutexCalls,
         });
+        if (parseRequested) {
+          parseRequested = false;
+          confirmParsed();
+        }
         break;
       case 'parseError':
         focusedRowId = null;
+        parseRequested = false;
+        resetParseButton();
         update(Object.assign({}, empty, { error: message.message }));
         break;
     }
